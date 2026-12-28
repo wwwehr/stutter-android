@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">Hiện thanh tiến trình</string>
     <string name="label_show_time_left">Hiện thời gian còn lại</string>
     <string name="label_show_cover">Hiện bìa sách</string>
-    <string name="action_open_epub">Mở EPUB</string>
+    <string name="action_open_file">Mở tệp</string>
     <string name="action_save_to_library">Lưu vào thư viện</string>
     <string name="action_add_bookmark">Thêm dấu trang</string>
     <string name="action_show_contents">Chương và dấu trang</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Đang mở sách…</string>
     <string name="error_not_an_epub">Tệp này không phải là EPUB hợp lệ.</string>
     <string name="error_drm">Cuốn sách này được bảo vệ chống sao chép (DRM) và không thể mở.</string>
-    <string name="error_no_text">Cuốn sách này không có văn bản đọc được.</string>
-    <string name="error_too_large">Cuốn sách này quá lớn để mở.</string>
+    <string name="error_no_text">Tệp này không có văn bản đọc được.</string>
+    <string name="error_too_large">Tệp này quá lớn để mở.</string>
     <string name="error_cannot_open">Không thể mở tệp.</string>
     <string name="error_download">Tải xuống không thành công. Hãy kiểm tra kết nối của bạn.</string>
     <string name="error_storage">Không thể đọc hoặc ghi nội dung đã lưu. Hãy kiểm tra dung lượng trống.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">Đang đọc</string>
     <string name="group_finished">Đã xong</string>
     <string name="library_no_match">Không có kết quả phù hợp.</string>
-    <string name="library_empty">Thư viện của bạn đang trống. Hãy mở một tệp EPUB hoặc tìm trong Sách miễn phí hay Bài viết.</string>
+    <string name="library_empty">Thư viện của bạn đang trống. Hãy mở một tệp hoặc tìm trong Sách miễn phí hay Bài viết.</string>
     <string name="articles_save_note">Nhấn nút tải xuống bên cạnh bài viết để lưu lại và đọc ngoại tuyến.</string>
     <string name="action_save_article">Lưu %1$s để đọc sau</string>
     <string name="label_article_saved">Đã lưu: %1$s</string>

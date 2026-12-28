@@ -200,6 +200,8 @@ Must be verified manually before release:
 - Screen stays on during playback.
 - Pasted text and articles are gone after a restart unless saved to the library.
 - Open an EPUB from the app, a file manager, and the share sheet.
+- Open a `.txt` and a `.md` file from the app, a file manager, and the share sheet. No Markdown symbols are shown, and headings are listed as chapters.
+- Sharing selected text and a URL still opens the text and the page.
 - Two books keep separate positions. After a force stop the last book opens paused at the right word.
 - Add, open, and remove a bookmark, in a book and in a saved article. Jump between chapters.
 - Changing max word length keeps the position in a book.
@@ -207,7 +209,7 @@ Must be verified manually before release:
 - The progress bar toggle does not move the reading line.
 - With a cover, the word is in the middle of the space between the cover and the progress line. Without one, it is in the middle of the space above the progress line. Check landscape and large text, where the cover is left out when there is no room.
 - Switching mode keeps the browse screen open. Only the Saved tab, the save buttons, and the added feeds come and go.
-- Incognito: open an EPUB, pasted text, a URL, an article, and a free book. Restart and confirm nothing was kept. Switch to Library and confirm it is intact.
+- Incognito: open an EPUB, a text file, pasted text, a URL, an article, and a free book. Restart and confirm nothing was kept. Switch to Library and confirm it is intact.
 - Incognito: read halfway and switch to Library. Keep adds it at the same word, Discard brings back the last book, and tapping outside the question stays in incognito.
 - Incognito: Lobsters, Hacker News, and New York Post lists load only after a tap, and fail gracefully offline. No save buttons and no added feeds are shown.
 - Library: save an article from each list, and use Save all on one list. Turn on airplane mode and read them from the library.

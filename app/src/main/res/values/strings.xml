@@ -92,7 +92,7 @@
     <string name="label_show_progress_bar">Show progress bar</string>
     <string name="label_show_time_left">Show time left</string>
     <string name="label_show_cover">Show book cover</string>
-    <string name="action_open_epub">Open EPUB</string>
+    <string name="action_open_file">Open file</string>
     <string name="action_save_to_library">Save to library</string>
     <string name="action_add_bookmark">Add bookmark</string>
     <string name="action_show_contents">Chapters and bookmarks</string>
@@ -125,8 +125,8 @@
     <string name="status_opening_book">Opening book…</string>
     <string name="error_not_an_epub">This file is not a valid EPUB.</string>
     <string name="error_drm">This book is copy-protected (DRM) and cannot be opened.</string>
-    <string name="error_no_text">This book contains no readable text.</string>
-    <string name="error_too_large">This book is too large to open.</string>
+    <string name="error_no_text">This file contains no readable text.</string>
+    <string name="error_too_large">This file is too large to open.</string>
     <string name="error_cannot_open">The file could not be opened.</string>
     <string name="error_download">The download failed. Check your connection.</string>
     <string name="error_storage">Saved content could not be read or written. Check your free space.</string>
@@ -159,7 +159,7 @@
     <string name="group_reading">Reading</string>
     <string name="group_finished">Finished</string>
     <string name="library_no_match">Nothing matches.</string>
-    <string name="library_empty">Your library is empty. Open an EPUB, or find something under Free books or Articles.</string>
+    <string name="library_empty">Your library is empty. Open a file, or find something under Free books or Articles.</string>
     <string name="articles_save_note">Tap the download button next to an article to keep it for reading offline.</string>
     <string name="action_save_article">Save %1$s for later</string>
     <string name="label_article_saved">Saved: %1$s</string>

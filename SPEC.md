@@ -46,6 +46,7 @@ Explicitly forbidden:
 
 * App receives `ACTION_SEND` with `text/plain`.
 * If content is not a URL, treat as plain text.
+* If there is no text but a file is attached, open the file (2.5).
 
 ### 2.3 Share URL
 
@@ -64,21 +65,24 @@ Explicitly forbidden:
 
 This limitation is intentional.
 
-### 2.5 Open EPUB
+### 2.5 Open a file
 
-* App receives an EPUB from the file picker, `ACTION_VIEW`, or `ACTION_SEND`.
+* App receives an EPUB, plain text, or Markdown file from the file picker, `ACTION_VIEW`, or `ACTION_SEND`.
 * All EPUB 2 and EPUB 3 versions are read. Features are detected, not inferred from the version.
-* DRM protected, invalid, oversized, and text-free books show a clear message.
-* In library mode the book is added to the library. Adding it again keeps its position and bookmarks.
+* DRM protected, invalid, oversized, and text-free files show a clear message.
+* The file name decides the format, then the declared type. Anything that is not text is read as an EPUB.
+* Text files may be up to 5 MB, in UTF-8, UTF-16 with a byte order mark, or Windows-1252.
+* Markdown is read without its symbols. The highest heading level used more than once starts the chapters. The title is the front matter title, the only top heading, or the file name.
+* In library mode the file is added to the library. Adding it again keeps its position and bookmarks.
 
 ### 2.6 Library mode and incognito mode
 
 * Library mode is the default. Launch opens the last item, paused at its position.
 * Pasted text and articles are temporary until the user chooses "Save to library".
-* Both modes open the same content: EPUBs, pasted text, URLs, articles, and free books. They differ only in what is kept.
+* Both modes open the same content: EPUBs, text files, pasted text, URLs, articles, and free books. They differ only in what is kept.
 * Incognito mode writes nothing about what is read. The library is hidden, not deleted.
 * The mode is chosen on the browse screen, and only there. The reader shows which mode is on.
-* An EPUB opened in incognito mode may exist as a temporary cache file only while it is being parsed.
+* A file opened in incognito mode may exist as a temporary cache file only while it is being parsed.
 * Resetting settings does not change incognito mode.
 * Switching mode leaves the browse screen open. Switching to incognito mode stores the position of the open item and closes it; unsaved text stays open.
 * Switching to library mode with unsaved content open asks whether to keep it. Keep adds it at the current position, Discard closes it and the last item returns, and dismissing the question stays in incognito mode. Nothing is stored without that answer.
@@ -96,7 +100,7 @@ This limitation is intentional.
 
 * The reader is home. Every other screen opens from it and returns to it.
 * The first button, Open, opens the browse screen. It has the same name in both modes.
-* The browse screen has the same parts in both modes: Back, title, and Open EPUB; the mode switch with one line about the selected mode; the paste box; the tabs.
+* The browse screen has the same parts in both modes: Back, title, and Open file; the mode switch with one line about the selected mode; the paste box; the tabs.
 * The tabs are Saved, Free books, and Articles. Incognito mode hides Saved, the save buttons, the marks on saved content, and the user's own feeds.
 * Saved items can be searched, filtered by kind, and grouped by recent, title, author, source, progress, or language. The filter and grouping are kept across restarts; the search is not. Every removal asks for confirmation.
 * Each article list has Save all, which saves the unsaved articles one after another.

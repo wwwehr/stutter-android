@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">Afficher la barre de progression</string>
     <string name="label_show_time_left">Afficher le temps restant</string>
     <string name="label_show_cover">Afficher la couverture du livre</string>
-    <string name="action_open_epub">Ouvrir un EPUB</string>
+    <string name="action_open_file">Ouvrir un fichier</string>
     <string name="action_save_to_library">Enregistrer dans la bibliothèque</string>
     <string name="action_add_bookmark">Ajouter un signet</string>
     <string name="action_show_contents">Chapitres et signets</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Ouverture du livre…</string>
     <string name="error_not_an_epub">Ce fichier n\'est pas un EPUB valide.</string>
     <string name="error_drm">Ce livre est protégé contre la copie (DRM) et ne peut pas être ouvert.</string>
-    <string name="error_no_text">Ce livre ne contient aucun texte lisible.</string>
-    <string name="error_too_large">Ce livre est trop volumineux pour être ouvert.</string>
+    <string name="error_no_text">Ce fichier ne contient aucun texte lisible.</string>
+    <string name="error_too_large">Ce fichier est trop volumineux pour être ouvert.</string>
     <string name="error_cannot_open">Impossible d\'ouvrir le fichier.</string>
     <string name="error_download">Le téléchargement a échoué. Vérifiez votre connexion.</string>
     <string name="error_storage">Impossible de lire ou d\'écrire le contenu enregistré. Vérifiez l\'espace disponible.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">En cours</string>
     <string name="group_finished">Terminé</string>
     <string name="library_no_match">Aucun résultat.</string>
-    <string name="library_empty">Votre bibliothèque est vide. Ouvrez un EPUB ou trouvez quelque chose dans Livres gratuits ou Articles.</string>
+    <string name="library_empty">Votre bibliothèque est vide. Ouvrez un fichier ou trouvez quelque chose dans Livres gratuits ou Articles.</string>
     <string name="articles_save_note">Touchez le bouton de téléchargement à côté d\'un article pour le garder et le lire hors ligne.</string>
     <string name="action_save_article">Enregistrer %1$s pour plus tard</string>
     <string name="label_article_saved">Enregistré : %1$s</string>

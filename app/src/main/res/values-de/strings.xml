@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">Fortschrittsbalken anzeigen</string>
     <string name="label_show_time_left">Verbleibende Zeit anzeigen</string>
     <string name="label_show_cover">Buchcover anzeigen</string>
-    <string name="action_open_epub">EPUB öffnen</string>
+    <string name="action_open_file">Datei öffnen</string>
     <string name="action_save_to_library">In Bibliothek speichern</string>
     <string name="action_add_bookmark">Lesezeichen hinzufügen</string>
     <string name="action_show_contents">Kapitel und Lesezeichen</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Buch wird geöffnet…</string>
     <string name="error_not_an_epub">Diese Datei ist kein gültiges EPUB.</string>
     <string name="error_drm">Dieses Buch ist kopiergeschützt (DRM) und kann nicht geöffnet werden.</string>
-    <string name="error_no_text">Dieses Buch enthält keinen lesbaren Text.</string>
-    <string name="error_too_large">Dieses Buch ist zu groß zum Öffnen.</string>
+    <string name="error_no_text">Diese Datei enthält keinen lesbaren Text.</string>
+    <string name="error_too_large">Diese Datei ist zu groß zum Öffnen.</string>
     <string name="error_cannot_open">Die Datei konnte nicht geöffnet werden.</string>
     <string name="error_download">Der Download ist fehlgeschlagen. Prüfen Sie Ihre Verbindung.</string>
     <string name="error_storage">Gespeicherte Inhalte konnten nicht gelesen oder geschrieben werden. Prüfen Sie den freien Speicherplatz.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">Am Lesen</string>
     <string name="group_finished">Fertig</string>
     <string name="library_no_match">Keine Treffer.</string>
-    <string name="library_empty">Ihre Bibliothek ist leer. Öffnen Sie ein EPUB oder suchen Sie unter „Kostenlose Bücher“ oder „Artikel“.</string>
+    <string name="library_empty">Ihre Bibliothek ist leer. Öffnen Sie eine Datei oder suchen Sie unter „Kostenlose Bücher“ oder „Artikel“.</string>
     <string name="articles_save_note">Tippen Sie auf die Download-Schaltfläche neben einem Artikel, um ihn offline zu lesen.</string>
     <string name="action_save_article">%1$s für später speichern</string>
     <string name="label_article_saved">Gespeichert: %1$s</string>

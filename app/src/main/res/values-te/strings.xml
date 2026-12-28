@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">ప్రోగ్రెస్ బార్‌ను చూపించు</string>
     <string name="label_show_time_left">మిగిలిన సమయాన్ని చూపించు</string>
     <string name="label_show_cover">పుస్తక కవర్‌ను చూపించు</string>
-    <string name="action_open_epub">EPUB తెరువు</string>
+    <string name="action_open_file">ఫైల్ తెరువు</string>
     <string name="action_save_to_library">లైబ్రరీలో సేవ్ చేయి</string>
     <string name="action_add_bookmark">బుక్‌మార్క్ జోడించు</string>
     <string name="action_show_contents">అధ్యాయాలు మరియు బుక్‌మార్క్‌లు</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">పుస్తకం తెరవబడుతోంది…</string>
     <string name="error_not_an_epub">ఈ ఫైల్ చెల్లుబాటు అయ్యే EPUB కాదు.</string>
     <string name="error_drm">ఈ పుస్తకం కాపీ రక్షణలో ఉంది (DRM), తెరవడం సాధ్యం కాదు.</string>
-    <string name="error_no_text">ఈ పుస్తకంలో చదవగలిగే వచనం లేదు.</string>
-    <string name="error_too_large">ఈ పుస్తకం తెరవడానికి చాలా పెద్దది.</string>
+    <string name="error_no_text">ఈ ఫైల్‌లో చదవగలిగే వచనం లేదు.</string>
+    <string name="error_too_large">ఈ ఫైల్ తెరవడానికి చాలా పెద్దది.</string>
     <string name="error_cannot_open">ఫైల్‌ను తెరవలేకపోయాము.</string>
     <string name="error_download">డౌన్‌లోడ్ విఫలమైంది. మీ కనెక్షన్‌ను తనిఖీ చేయండి.</string>
     <string name="error_storage">సేవ్ చేసిన కంటెంట్‌ను చదవడం లేదా రాయడం సాధ్యం కాలేదు. ఖాళీ స్థలాన్ని తనిఖీ చేయండి.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">చదువుతున్నవి</string>
     <string name="group_finished">పూర్తయినవి</string>
     <string name="library_no_match">ఏదీ సరిపోలలేదు.</string>
-    <string name="library_empty">మీ లైబ్రరీ ఖాళీగా ఉంది. ఒక EPUB తెరవండి, లేదా ఉచిత పుస్తకాలు లేదా కథనాలలో ఏదైనా కనుగొనండి.</string>
+    <string name="library_empty">మీ లైబ్రరీ ఖాళీగా ఉంది. ఒక ఫైల్ తెరవండి, లేదా ఉచిత పుస్తకాలు లేదా కథనాలలో ఏదైనా కనుగొనండి.</string>
     <string name="articles_save_note">ఒక కథనాన్ని ఆఫ్‌లైన్‌లో చదవడానికి ఉంచుకోవాలంటే దాని పక్కన ఉన్న డౌన్‌లోడ్ బటన్‌ను నొక్కండి.</string>
     <string name="action_save_article">%1$sని తర్వాత కోసం సేవ్ చేయండి</string>
     <string name="label_article_saved">సేవ్ చేయబడింది: %1$s</string>

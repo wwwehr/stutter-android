@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">অগ্রগতি বার দেখান</string>
     <string name="label_show_time_left">বাকি সময় দেখান</string>
     <string name="label_show_cover">বইয়ের প্রচ্ছদ দেখান</string>
-    <string name="action_open_epub">EPUB খুলুন</string>
+    <string name="action_open_file">ফাইল খুলুন</string>
     <string name="action_save_to_library">লাইব্রেরিতে সংরক্ষণ করুন</string>
     <string name="action_add_bookmark">বুকমার্ক যোগ করুন</string>
     <string name="action_show_contents">অধ্যায় ও বুকমার্ক</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">বই খোলা হচ্ছে…</string>
     <string name="error_not_an_epub">এই ফাইলটি বৈধ EPUB নয়।</string>
     <string name="error_drm">এই বইটি কপি-সুরক্ষিত (DRM) এবং খোলা যাবে না।</string>
-    <string name="error_no_text">এই বইয়ে পাঠযোগ্য কোনো লেখা নেই।</string>
-    <string name="error_too_large">এই বইটি খোলার জন্য খুব বড়।</string>
+    <string name="error_no_text">এই ফাইলে পাঠযোগ্য কোনো লেখা নেই।</string>
+    <string name="error_too_large">এই ফাইলটি খোলার জন্য খুব বড়।</string>
     <string name="error_cannot_open">ফাইলটি খোলা যায়নি।</string>
     <string name="error_download">ডাউনলোড ব্যর্থ হয়েছে। আপনার সংযোগ পরীক্ষা করুন।</string>
     <string name="error_storage">সংরক্ষিত বিষয়বস্তু পড়া বা লেখা যায়নি। খালি জায়গা পরীক্ষা করুন।</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">পড়া চলছে</string>
     <string name="group_finished">শেষ</string>
     <string name="library_no_match">কিছুই মেলেনি।</string>
-    <string name="library_empty">আপনার লাইব্রেরি খালি। একটি EPUB খুলুন, অথবা বিনামূল্যের বই বা নিবন্ধ থেকে কিছু খুঁজে নিন।</string>
+    <string name="library_empty">আপনার লাইব্রেরি খালি। একটি ফাইল খুলুন, অথবা বিনামূল্যের বই বা নিবন্ধ থেকে কিছু খুঁজে নিন।</string>
     <string name="articles_save_note">অফলাইনে পড়ার জন্য কোনো নিবন্ধ রাখতে তার পাশের ডাউনলোড বোতামে আলতো চাপুন।</string>
     <string name="action_save_article">%1$s পরে পড়ার জন্য সংরক্ষণ করুন</string>
     <string name="label_article_saved">সংরক্ষিত: %1$s</string>

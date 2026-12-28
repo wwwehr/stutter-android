@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">إظهار شريط التقدم</string>
     <string name="label_show_time_left">إظهار الوقت المتبقي</string>
     <string name="label_show_cover">إظهار غلاف الكتاب</string>
-    <string name="action_open_epub">فتح ملف EPUB</string>
+    <string name="action_open_file">فتح ملف</string>
     <string name="action_save_to_library">حفظ في المكتبة</string>
     <string name="action_add_bookmark">إضافة إشارة مرجعية</string>
     <string name="action_show_contents">الفصول والإشارات المرجعية</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">جارٍ فتح الكتاب…</string>
     <string name="error_not_an_epub">هذا الملف ليس ملف EPUB صالحًا.</string>
     <string name="error_drm">هذا الكتاب محمي ضد النسخ (DRM) ولا يمكن فتحه.</string>
-    <string name="error_no_text">لا يحتوي هذا الكتاب على نص قابل للقراءة.</string>
-    <string name="error_too_large">هذا الكتاب أكبر من أن يتم فتحه.</string>
+    <string name="error_no_text">لا يحتوي هذا الملف على نص قابل للقراءة.</string>
+    <string name="error_too_large">هذا الملف أكبر من أن يتم فتحه.</string>
     <string name="error_cannot_open">تعذر فتح الملف.</string>
     <string name="error_download">فشل التنزيل. تحقق من اتصالك.</string>
     <string name="error_storage">تعذرت قراءة المحتوى المحفوظ أو كتابته. تحقق من المساحة الخالية.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">قيد القراءة</string>
     <string name="group_finished">مكتمل</string>
     <string name="library_no_match">لا توجد نتائج مطابقة.</string>
-    <string name="library_empty">مكتبتك فارغة. افتح ملف EPUB، أو ابحث عن شيء في الكتب المجانية أو المقالات.</string>
+    <string name="library_empty">مكتبتك فارغة. افتح ملفًا، أو ابحث عن شيء في الكتب المجانية أو المقالات.</string>
     <string name="articles_save_note">انقر على زر التنزيل بجوار المقالة للاحتفاظ بها وقراءتها دون اتصال.</string>
     <string name="action_save_article">احفظ %1$s لوقت لاحق</string>
     <string name="label_article_saved">تم الحفظ: %1$s</string>

@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">نمایش نوار پیشرفت</string>
     <string name="label_show_time_left">نمایش زمان باقی‌مانده</string>
     <string name="label_show_cover">نمایش جلد کتاب</string>
-    <string name="action_open_epub">باز کردن EPUB</string>
+    <string name="action_open_file">باز کردن فایل</string>
     <string name="action_save_to_library">ذخیره در کتابخانه</string>
     <string name="action_add_bookmark">افزودن نشانک</string>
     <string name="action_show_contents">فصل‌ها و نشانک‌ها</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">در حال باز کردن کتاب…</string>
     <string name="error_not_an_epub">این فایل یک EPUB معتبر نیست.</string>
     <string name="error_drm">این کتاب در برابر کپی محافظت شده است (DRM) و باز نمی‌شود.</string>
-    <string name="error_no_text">این کتاب متن قابل خواندن ندارد.</string>
-    <string name="error_too_large">این کتاب برای باز شدن بیش از حد بزرگ است.</string>
+    <string name="error_no_text">این فایل متن قابل خواندن ندارد.</string>
+    <string name="error_too_large">این فایل برای باز شدن بیش از حد بزرگ است.</string>
     <string name="error_cannot_open">فایل باز نشد.</string>
     <string name="error_download">بارگیری ناموفق بود. اتصال خود را بررسی کنید.</string>
     <string name="error_storage">خواندن یا نوشتن محتوای ذخیره‌شده ممکن نشد. فضای خالی را بررسی کنید.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">در حال خواندن</string>
     <string name="group_finished">تمام‌شده</string>
     <string name="library_no_match">موردی پیدا نشد.</string>
-    <string name="library_empty">کتابخانهٔ شما خالی است. یک EPUB باز کنید یا از کتاب‌های رایگان یا مقاله‌ها چیزی پیدا کنید.</string>
+    <string name="library_empty">کتابخانهٔ شما خالی است. یک فایل باز کنید یا از کتاب‌های رایگان یا مقاله‌ها چیزی پیدا کنید.</string>
     <string name="articles_save_note">برای نگه‌داشتن یک مقاله و خواندن آفلاین آن، روی دکمهٔ بارگیری کنارش ضربه بزنید.</string>
     <string name="action_save_article">ذخیرهٔ %1$s برای بعد</string>
     <string name="label_article_saved">ذخیره شد: %1$s</string>

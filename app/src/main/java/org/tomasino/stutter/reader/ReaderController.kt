@@ -34,6 +34,12 @@ import org.tomasino.stutter.samples.ArticleSource
 import org.tomasino.stutter.samples.FeedRepository
 import org.tomasino.stutter.samples.GutenbergBook
 import org.tomasino.stutter.settings.StutterOptions
+import org.tomasino.stutter.textfile.FileSource
+import org.tomasino.stutter.textfile.TextFileError
+import org.tomasino.stutter.textfile.TextFileParser
+import org.tomasino.stutter.textfile.TextFileResult
+import org.tomasino.stutter.textfile.TextFormat
+import org.tomasino.stutter.textfile.textFormatOf
 import org.tomasino.stutter.tokenizer.Token
 import java.io.File
 import java.io.IOException
@@ -77,8 +83,8 @@ data class ReaderUiState(
 sealed interface OpenRequest {
     data class Text(val text: String) : OpenRequest
 
-    /** [copyTo] throws [IOException] when the source is unreadable. */
-    class Epub(val copyTo: (File) -> Unit) : OpenRequest
+    /** An EPUB, plain text or Markdown file. [copyTo] throws [IOException] when it is unreadable. */
+    class ImportedFile(val copyTo: (File) -> FileSource) : OpenRequest
 }
 
 /**
@@ -100,6 +106,7 @@ class ReaderController(
     private val languageResolver: LanguageResolver,
     private val deviceLanguageTag: () -> String,
     private val epubParser: EpubParser,
+    private val textFileParser: TextFileParser,
     private val scaleCover: (ByteArray) -> ByteArray?,
     private val tempDir: File,
     private val sampleText: String,
@@ -110,6 +117,11 @@ class ReaderController(
     ) -> ReadingSession,
 ) {
     private enum class Current { Nothing, Sample, Status, Temporary, Item }
+
+    private sealed interface ParsedFile {
+        class Success(val content: DocumentContent) : ParsedFile
+        class Failure(val message: ReaderMessage) : ParsedFile
+    }
 
     /** What the user chose for [content] when leaving incognito mode. */
     private class LeaveAnswer(val content: DocumentContent, val keep: Boolean)
@@ -149,7 +161,7 @@ class ReaderController(
     fun open(request: OpenRequest) {
         when (request) {
             is OpenRequest.Text -> openTextOrUrl(request.text)
-            is OpenRequest.Epub -> importEpub(sourceId = null, copyTo = request.copyTo)
+            is OpenRequest.ImportedFile -> importFile(request.copyTo)
         }
     }
 
@@ -312,14 +324,18 @@ class ReaderController(
         mutableState.update { it.copy(download = null) }
     }
 
-    private fun importEpub(sourceId: String?, copyTo: (File) -> Unit) {
+    private fun importFile(copyTo: (File) -> FileSource) {
         openJob?.cancel()
         openJob = scope.launch {
             mutableState.update { it.copy(isImporting = true) }
             try {
                 withTempFile { file ->
-                    withContext(ioDispatcher) { copyTo(file) }
-                    openEpubFile(file, sourceId)
+                    val parsed = withContext(ioDispatcher) {
+                        val source = copyTo(file)
+                        val format = textFormatOf(source)
+                        if (format == null) parseEpub(file) else parseTextFile(file, source.name, format)
+                    }
+                    openParsed(parsed)
                 }
             } catch (_: IOException) {
                 show(ReaderMessage.CannotOpenFile)
@@ -331,11 +347,22 @@ class ReaderController(
         }
     }
 
-    private suspend fun openEpubFile(file: File, sourceId: String?, origin: String? = null) {
-        val result = withContext(ioDispatcher) {
-            when (val parsed = epubParser.parse(file)) {
-                is EpubResult.Error -> parsed to null
-                is EpubResult.Success -> parsed to DocumentContent(
+    private suspend fun openEpubFile(file: File, sourceId: String?, origin: String? = null) =
+        openParsed(withContext(ioDispatcher) { parseEpub(file, sourceId, origin) })
+
+    private suspend fun openParsed(parsed: ParsedFile) {
+        when (parsed) {
+            is ParsedFile.Failure -> show(parsed.message)
+            is ParsedFile.Success ->
+                if (state.value.incognito) openTemporary(parsed.content) else addAndOpen(parsed.content, ReadingPosition())
+        }
+    }
+
+    private fun parseEpub(file: File, sourceId: String? = null, origin: String? = null): ParsedFile =
+        when (val parsed = epubParser.parse(file)) {
+            is EpubResult.Error -> ParsedFile.Failure(parsed.reason.toMessage())
+            is EpubResult.Success -> ParsedFile.Success(
+                DocumentContent(
                     id = contentHash(file),
                     title = parsed.book.title,
                     author = parsed.book.author,
@@ -345,18 +372,24 @@ class ReaderController(
                     cover = parsed.book.cover?.let(scaleCover),
                     sourceId = sourceId,
                     origin = origin,
-                )
-            }
+                ),
+            )
         }
-        val content = result.second
-        if (content == null) {
-            show((result.first as EpubResult.Error).reason.toMessage())
-        } else if (state.value.incognito) {
-            openTemporary(content)
-        } else {
-            addAndOpen(content, ReadingPosition())
+
+    private fun parseTextFile(file: File, name: String?, format: TextFormat): ParsedFile =
+        when (val parsed = textFileParser.parse(file, name, format)) {
+            is TextFileResult.Error -> ParsedFile.Failure(parsed.reason.toMessage())
+            is TextFileResult.Success -> ParsedFile.Success(
+                DocumentContent(
+                    id = contentHash(file),
+                    title = parsed.title,
+                    author = null,
+                    languageTag = null,
+                    kind = ItemKind.TextFile,
+                    chapters = parsed.chapters,
+                ),
+            )
         }
-    }
 
     fun showBrowse() {
         session.pause()
@@ -644,6 +677,12 @@ class ReaderController(
         EpubError.DrmProtected -> ReaderMessage.DrmProtected
         EpubError.NoReadableText -> ReaderMessage.NoReadableText
         EpubError.TooLarge -> ReaderMessage.TooLarge
+    }
+
+    private fun TextFileError.toMessage() = when (this) {
+        TextFileError.NotText -> ReaderMessage.CannotOpenFile
+        TextFileError.NoReadableText -> ReaderMessage.NoReadableText
+        TextFileError.TooLarge -> ReaderMessage.TooLarge
     }
 
     private companion object {

@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">முன்னேற்றப் பட்டியைக் காட்டு</string>
     <string name="label_show_time_left">மீதமுள்ள நேரத்தைக் காட்டு</string>
     <string name="label_show_cover">புத்தக அட்டையைக் காட்டு</string>
-    <string name="action_open_epub">EPUB திற</string>
+    <string name="action_open_file">கோப்பைத் திற</string>
     <string name="action_save_to_library">நூலகத்தில் சேமி</string>
     <string name="action_add_bookmark">புத்தகக்குறியைச் சேர்</string>
     <string name="action_show_contents">அத்தியாயங்களும் புத்தகக்குறிகளும்</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">புத்தகம் திறக்கப்படுகிறது…</string>
     <string name="error_not_an_epub">இந்தக் கோப்பு சரியான EPUB அல்ல.</string>
     <string name="error_drm">இந்தப் புத்தகம் நகல் பாதுகாக்கப்பட்டது (DRM), திறக்க முடியாது.</string>
-    <string name="error_no_text">இந்தப் புத்தகத்தில் படிக்கக்கூடிய உரை இல்லை.</string>
-    <string name="error_too_large">இந்தப் புத்தகம் திறக்க முடியாத அளவுக்குப் பெரியது.</string>
+    <string name="error_no_text">இந்தக் கோப்பில் படிக்கக்கூடிய உரை இல்லை.</string>
+    <string name="error_too_large">இந்தக் கோப்பு திறக்க முடியாத அளவுக்குப் பெரியது.</string>
     <string name="error_cannot_open">கோப்பைத் திறக்க முடியவில்லை.</string>
     <string name="error_download">பதிவிறக்கம் தோல்வியடைந்தது. உங்கள் இணைப்பைச் சரிபார்க்கவும்.</string>
     <string name="error_storage">சேமித்த உள்ளடக்கத்தைப் படிக்கவோ எழுதவோ முடியவில்லை. காலி இடத்தைச் சரிபார்க்கவும்.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">படித்துக்கொண்டிருப்பவை</string>
     <string name="group_finished">முடிந்தவை</string>
     <string name="library_no_match">எதுவும் பொருந்தவில்லை.</string>
-    <string name="library_empty">உங்கள் நூலகம் காலியாக உள்ளது. ஒரு EPUB ஐத் திறக்கவும், அல்லது இலவச புத்தகங்கள் அல்லது கட்டுரைகளில் ஏதாவது தேடவும்.</string>
+    <string name="library_empty">உங்கள் நூலகம் காலியாக உள்ளது. ஒரு கோப்பைத் திறக்கவும், அல்லது இலவச புத்தகங்கள் அல்லது கட்டுரைகளில் ஏதாவது தேடவும்.</string>
     <string name="articles_save_note">ஒரு கட்டுரையை ஆஃப்லைனில் படிக்க வைத்துக்கொள்ள அதன் அருகிலுள்ள பதிவிறக்க பொத்தானைத் தட்டவும்.</string>
     <string name="action_save_article">%1$s ஐப் பிறகு படிக்கச் சேமி</string>
     <string name="label_article_saved">சேமிக்கப்பட்டது: %1$s</string>

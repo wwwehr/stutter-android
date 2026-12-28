@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">प्रगती पट्टी दाखवा</string>
     <string name="label_show_time_left">उरलेला वेळ दाखवा</string>
     <string name="label_show_cover">पुस्तकाचे मुखपृष्ठ दाखवा</string>
-    <string name="action_open_epub">EPUB उघडा</string>
+    <string name="action_open_file">फाइल उघडा</string>
     <string name="action_save_to_library">लायब्ररीमध्ये जतन करा</string>
     <string name="action_add_bookmark">बुकमार्क जोडा</string>
     <string name="action_show_contents">अध्याय आणि बुकमार्क</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">पुस्तक उघडत आहे…</string>
     <string name="error_not_an_epub">ही फाइल वैध EPUB नाही.</string>
     <string name="error_drm">हे पुस्तक कॉपी-संरक्षित (DRM) आहे आणि उघडता येत नाही.</string>
-    <string name="error_no_text">या पुस्तकात वाचनीय मजकूर नाही.</string>
-    <string name="error_too_large">हे पुस्तक उघडण्यासाठी खूप मोठे आहे.</string>
+    <string name="error_no_text">या फाइलमध्ये वाचनीय मजकूर नाही.</string>
+    <string name="error_too_large">ही फाइल उघडण्यासाठी खूप मोठी आहे.</string>
     <string name="error_cannot_open">फाइल उघडता आली नाही.</string>
     <string name="error_download">डाउनलोड अयशस्वी झाले. तुमचे कनेक्शन तपासा.</string>
     <string name="error_storage">जतन केलेली सामग्री वाचता किंवा लिहिता आली नाही. मोकळी जागा तपासा.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">वाचत आहे</string>
     <string name="group_finished">पूर्ण</string>
     <string name="library_no_match">काहीही जुळत नाही.</string>
-    <string name="library_empty">तुमची लायब्ररी रिकामी आहे. EPUB उघडा, किंवा मोफत पुस्तके किंवा लेख मध्ये काहीतरी शोधा.</string>
+    <string name="library_empty">तुमची लायब्ररी रिकामी आहे. फाइल उघडा, किंवा मोफत पुस्तके किंवा लेख मध्ये काहीतरी शोधा.</string>
     <string name="articles_save_note">लेख ऑफलाइन वाचण्यासाठी ठेवायचा असल्यास त्याच्या शेजारील डाउनलोड बटणावर टॅप करा.</string>
     <string name="action_save_article">%1$s नंतरसाठी जतन करा</string>
     <string name="label_article_saved">जतन केले: %1$s</string>

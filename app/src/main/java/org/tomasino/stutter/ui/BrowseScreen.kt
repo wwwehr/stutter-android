@@ -67,7 +67,7 @@ fun BrowseScreen(
     tabs: List<BrowseTab>,
     selected: BrowseTab,
     onSelect: (BrowseTab) -> Unit,
-    onOpenEpub: () -> Unit,
+    onOpenFile: () -> Unit,
     onRead: (String) -> Unit,
     onBack: () -> Unit,
     content: LazyListScope.() -> Unit,
@@ -76,7 +76,7 @@ fun BrowseScreen(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         StyledPage(classicColor = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.systemBarsPadding()) {
-                BrowseTopBar(onOpenEpub, onBack)
+                BrowseTopBar(onOpenFile, onBack)
                 ModeSwitch(incognito, onIncognitoChange)
                 PasteBox(onRead)
                 // Lists are read on a plain surface, not on the pattern of the page.
@@ -205,7 +205,7 @@ private fun tabName(tab: BrowseTab) = stringResource(
 )
 
 @Composable
-private fun BrowseTopBar(onOpenEpub: () -> Unit, onBack: () -> Unit) {
+private fun BrowseTopBar(onOpenFile: () -> Unit, onBack: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -219,6 +219,6 @@ private fun BrowseTopBar(onOpenEpub: () -> Unit, onBack: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        AppButton(onClick = onOpenEpub) { Text(stringResource(R.string.action_open_epub)) }
+        AppButton(onClick = onOpenFile) { Text(stringResource(R.string.action_open_file)) }
     }
 }

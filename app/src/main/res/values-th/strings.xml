@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">แสดงแถบความคืบหน้า</string>
     <string name="label_show_time_left">แสดงเวลาที่เหลือ</string>
     <string name="label_show_cover">แสดงปกหนังสือ</string>
-    <string name="action_open_epub">เปิด EPUB</string>
+    <string name="action_open_file">เปิดไฟล์</string>
     <string name="action_save_to_library">บันทึกลงในคลังหนังสือ</string>
     <string name="action_add_bookmark">เพิ่มที่คั่นหน้า</string>
     <string name="action_show_contents">บทและที่คั่นหน้า</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">กำลังเปิดหนังสือ…</string>
     <string name="error_not_an_epub">ไฟล์นี้ไม่ใช่ EPUB ที่ถูกต้อง</string>
     <string name="error_drm">หนังสือเล่มนี้มีการป้องกันการคัดลอก (DRM) และเปิดไม่ได้</string>
-    <string name="error_no_text">หนังสือเล่มนี้ไม่มีข้อความที่อ่านได้</string>
-    <string name="error_too_large">หนังสือเล่มนี้มีขนาดใหญ่เกินกว่าจะเปิดได้</string>
+    <string name="error_no_text">ไฟล์นี้ไม่มีข้อความที่อ่านได้</string>
+    <string name="error_too_large">ไฟล์นี้มีขนาดใหญ่เกินกว่าจะเปิดได้</string>
     <string name="error_cannot_open">เปิดไฟล์ไม่ได้</string>
     <string name="error_download">ดาวน์โหลดไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อ</string>
     <string name="error_storage">อ่านหรือเขียนเนื้อหาที่บันทึกไว้ไม่ได้ โปรดตรวจสอบพื้นที่ว่าง</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">กำลังอ่าน</string>
     <string name="group_finished">อ่านจบแล้ว</string>
     <string name="library_no_match">ไม่พบรายการที่ตรงกัน</string>
-    <string name="library_empty">คลังหนังสือของคุณว่างอยู่ เปิดไฟล์ EPUB หรือหาอะไรอ่านในหนังสือฟรีหรือบทความ</string>
+    <string name="library_empty">คลังหนังสือของคุณว่างอยู่ เปิดไฟล์ หรือหาอะไรอ่านในหนังสือฟรีหรือบทความ</string>
     <string name="articles_save_note">แตะปุ่มดาวน์โหลดข้างบทความเพื่อเก็บไว้อ่านแบบออฟไลน์</string>
     <string name="action_save_article">บันทึก %1$s ไว้อ่านภายหลัง</string>
     <string name="label_article_saved">บันทึกแล้ว: %1$s</string>

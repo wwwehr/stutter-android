@@ -66,6 +66,14 @@ class LibraryViewTest {
     }
 
     @Test
+    fun textFilesAreTextFromYourFiles() {
+        val file = item("7", "notes", kind = ItemKind.TextFile)
+        assertEquals(GroupKey.YourFiles, file.provider())
+        assertEquals(1, countByFilter(listOf(file))[ItemFilter.Text])
+        assertEquals(0, countByFilter(listOf(file))[ItemFilter.Books])
+    }
+
+    @Test
     fun progressLanguageAndAuthorGroups() {
         assertEquals(
             listOf(GroupKey.Reading, GroupKey.NotStarted, GroupKey.Finished),

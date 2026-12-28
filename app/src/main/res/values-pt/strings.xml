@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">Mostrar barra de progresso</string>
     <string name="label_show_time_left">Mostrar tempo restante</string>
     <string name="label_show_cover">Mostrar capa do livro</string>
-    <string name="action_open_epub">Abrir EPUB</string>
+    <string name="action_open_file">Abrir arquivo</string>
     <string name="action_save_to_library">Salvar na biblioteca</string>
     <string name="action_add_bookmark">Adicionar marcador</string>
     <string name="action_show_contents">Capítulos e marcadores</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Abrindo o livro…</string>
     <string name="error_not_an_epub">Este arquivo não é um EPUB válido.</string>
     <string name="error_drm">Este livro é protegido contra cópia (DRM) e não pode ser aberto.</string>
-    <string name="error_no_text">Este livro não contém texto legível.</string>
-    <string name="error_too_large">Este livro é grande demais para ser aberto.</string>
+    <string name="error_no_text">Este arquivo não contém texto legível.</string>
+    <string name="error_too_large">Este arquivo é grande demais para ser aberto.</string>
     <string name="error_cannot_open">Não foi possível abrir o arquivo.</string>
     <string name="error_download">O download falhou. Verifique sua conexão.</string>
     <string name="error_storage">Não foi possível ler ou gravar o conteúdo salvo. Verifique o espaço livre.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">Lendo</string>
     <string name="group_finished">Concluídos</string>
     <string name="library_no_match">Nada encontrado.</string>
-    <string name="library_empty">Sua biblioteca está vazia. Abra um EPUB ou encontre algo em Livros grátis ou Artigos.</string>
+    <string name="library_empty">Sua biblioteca está vazia. Abra um arquivo ou encontre algo em Livros grátis ou Artigos.</string>
     <string name="articles_save_note">Toque no botão de download ao lado de um artigo para guardá-lo e ler offline.</string>
     <string name="action_save_article">Salvar %1$s para depois</string>
     <string name="label_article_saved">Salvo: %1$s</string>

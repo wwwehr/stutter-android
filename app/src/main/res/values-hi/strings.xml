@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">प्रगति पट्टी दिखाएं</string>
     <string name="label_show_time_left">बचा हुआ समय दिखाएं</string>
     <string name="label_show_cover">पुस्तक का कवर दिखाएं</string>
-    <string name="action_open_epub">EPUB खोलें</string>
+    <string name="action_open_file">फ़ाइल खोलें</string>
     <string name="action_save_to_library">लाइब्रेरी में सहेजें</string>
     <string name="action_add_bookmark">बुकमार्क जोड़ें</string>
     <string name="action_show_contents">अध्याय और बुकमार्क</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">पुस्तक खुल रही है…</string>
     <string name="error_not_an_epub">यह फ़ाइल मान्य EPUB नहीं है।</string>
     <string name="error_drm">यह पुस्तक कॉपी-सुरक्षित (DRM) है और खोली नहीं जा सकती।</string>
-    <string name="error_no_text">इस पुस्तक में पढ़ने योग्य टेक्स्ट नहीं है।</string>
-    <string name="error_too_large">यह पुस्तक खोलने के लिए बहुत बड़ी है।</string>
+    <string name="error_no_text">इस फ़ाइल में पढ़ने योग्य टेक्स्ट नहीं है।</string>
+    <string name="error_too_large">यह फ़ाइल खोलने के लिए बहुत बड़ी है।</string>
     <string name="error_cannot_open">फ़ाइल खोली नहीं जा सकी।</string>
     <string name="error_download">डाउनलोड विफल रहा। अपना कनेक्शन जांचें।</string>
     <string name="error_storage">सहेजी गई सामग्री पढ़ी या लिखी नहीं जा सकी। खाली जगह जांचें।</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">पढ़ रहे हैं</string>
     <string name="group_finished">पूरा हुआ</string>
     <string name="library_no_match">कुछ भी मेल नहीं खाता।</string>
-    <string name="library_empty">आपकी लाइब्रेरी खाली है। कोई EPUB खोलें, या मुफ़्त किताबें या लेख में कुछ ढूँढें।</string>
+    <string name="library_empty">आपकी लाइब्रेरी खाली है। कोई फ़ाइल खोलें, या मुफ़्त किताबें या लेख में कुछ ढूँढें।</string>
     <string name="articles_save_note">किसी लेख को ऑफ़लाइन पढ़ने के लिए रखने हेतु उसके पास वाले डाउनलोड बटन पर टैप करें।</string>
     <string name="action_save_article">%1$s को बाद के लिए सहेजें</string>
     <string name="label_article_saved">सहेजा गया: %1$s</string>

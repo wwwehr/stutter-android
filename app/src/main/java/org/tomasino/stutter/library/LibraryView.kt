@@ -10,7 +10,7 @@ enum class ItemFilter(val kinds: Set<ItemKind>) {
     All(ItemKind.entries.toSet()),
     Books(setOf(ItemKind.Epub)),
     Articles(setOf(ItemKind.Article)),
-    Text(setOf(ItemKind.Text)),
+    Text(setOf(ItemKind.Text, ItemKind.TextFile)),
 }
 
 enum class Grouping { Recent, Title, Author, Source, Progress, Language }
@@ -76,7 +76,7 @@ fun LibraryItem.provider(): GroupKey {
         source.startsWith("gutenberg:") -> GroupKey.Named(GUTENBERG)
         source.startsWith("article:http") -> hostOf(source.removePrefix("article:"))?.let(GroupKey::Named)
             ?: GroupKey.PastedText
-        kind == ItemKind.Epub -> GroupKey.YourFiles
+        kind == ItemKind.Epub || kind == ItemKind.TextFile -> GroupKey.YourFiles
         else -> GroupKey.PastedText
     }
 }

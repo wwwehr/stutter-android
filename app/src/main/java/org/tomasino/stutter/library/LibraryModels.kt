@@ -2,7 +2,8 @@ package org.tomasino.stutter.library
 
 import java.io.File
 
-enum class ItemKind { Epub, Text, Article }
+/** Stored by name. [Text] was pasted or shared as text, [TextFile] is a plain text or Markdown file. */
+enum class ItemKind { Epub, Text, Article, TextFile }
 
 /** A place in a document that survives changes to hyphenation settings. */
 data class ReadingPosition(val chapterIndex: Int = 0, val wordIndex: Int = 0)

@@ -173,20 +173,21 @@ class ReaderActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TEXT = "extra_text"
         const val EXTRA_SCREENSHOT_DARK_THEME = "extra_screenshot_dark_theme"
-        private const val EPUB_TYPE = "application/epub+zip"
+        /** Must match the intent filters in the manifest. */
+        internal val FILE_TYPES = arrayOf("application/epub+zip", "text/plain", "text/markdown", "text/x-markdown")
     }
 
     private fun openFromIntent(intent: Intent?) {
-        val epub = extractEpub(intent)
         val text = extractText(intent)
+        val file = extractFile(intent)
         when {
-            epub != null -> viewModel.openEpub(epub)
             !text.isNullOrBlank() -> viewModel.open(OpenRequest.Text(text))
+            file != null -> viewModel.openFile(file, intent?.type)
         }
     }
 
-    private fun extractEpub(intent: Intent?): Uri? {
-        if (intent?.type != EPUB_TYPE) return null
+    private fun extractFile(intent: Intent?): Uri? {
+        if (intent == null || intent.type !in FILE_TYPES) return null
         return when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
@@ -243,12 +244,12 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
     val tokens = reading.tokens
     val currentIndex = reading.tokenIndex
     var openContentsTab by rememberSaveable { mutableStateOf<ContentsTab?>(null) }
-    val epubPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(viewModel::openEpub)
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.openFile(it) }
     }
-    val pickEpub = {
-        // Some file providers do not know the EPUB type. The parser rejects anything else.
-        epubPicker.launch(arrayOf("application/epub+zip", "application/octet-stream"))
+    val pickFile = {
+        // Some file providers do not know the EPUB and Markdown types. The parser rejects anything else.
+        filePicker.launch(ReaderActivity.FILE_TYPES + "application/octet-stream")
     }
 
     val current = tokens.getOrNull(currentIndex)
@@ -641,7 +642,7 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                 viewModel = viewModel,
                 libraryItems = libraryItems,
                 userFeeds = userFeeds,
-                onOpenEpub = pickEpub,
+                onOpenFile = pickFile,
             )
         }
     }
@@ -738,7 +739,7 @@ private fun Browse(
     viewModel: ReaderViewModel,
     libraryItems: List<LibraryItem>,
     userFeeds: List<ArticleSource>,
-    onOpenEpub: () -> Unit,
+    onOpenFile: () -> Unit,
 ) {
     val controller = viewModel.controller
     val uiState by controller.state.collectAsState()
@@ -770,7 +771,7 @@ private fun Browse(
         tabs = if (incognito) BrowseTab.entries - BrowseTab.Saved else BrowseTab.entries,
         selected = shownTab,
         onSelect = { tab = it },
-        onOpenEpub = onOpenEpub,
+        onOpenFile = onOpenFile,
         onRead = controller::openTextOrUrl,
         onBack = controller::hideBrowse,
     ) {

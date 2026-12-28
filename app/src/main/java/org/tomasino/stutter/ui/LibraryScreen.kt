@@ -373,7 +373,7 @@ private fun Thumbnail(file: File?, kind: ItemKind) {
             val icon = when (kind) {
                 ItemKind.Epub -> Icons.AutoMirrored.Filled.MenuBook
                 ItemKind.Article -> Icons.AutoMirrored.Filled.Article
-                ItemKind.Text -> Icons.AutoMirrored.Filled.Notes
+                ItemKind.Text, ItemKind.TextFile -> Icons.AutoMirrored.Filled.Notes
             }
             Icon(icon, null)
         }

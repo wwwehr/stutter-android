@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">Tampilkan bilah progres</string>
     <string name="label_show_time_left">Tampilkan sisa waktu</string>
     <string name="label_show_cover">Tampilkan sampul buku</string>
-    <string name="action_open_epub">Buka EPUB</string>
+    <string name="action_open_file">Buka file</string>
     <string name="action_save_to_library">Simpan ke pustaka</string>
     <string name="action_add_bookmark">Tambahkan markah</string>
     <string name="action_show_contents">Bab dan markah</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Membuka buku…</string>
     <string name="error_not_an_epub">File ini bukan EPUB yang valid.</string>
     <string name="error_drm">Buku ini dilindungi dari penyalinan (DRM) dan tidak dapat dibuka.</string>
-    <string name="error_no_text">Buku ini tidak berisi teks yang dapat dibaca.</string>
-    <string name="error_too_large">Buku ini terlalu besar untuk dibuka.</string>
+    <string name="error_no_text">File ini tidak berisi teks yang dapat dibaca.</string>
+    <string name="error_too_large">File ini terlalu besar untuk dibuka.</string>
     <string name="error_cannot_open">File tidak dapat dibuka.</string>
     <string name="error_download">Unduhan gagal. Periksa koneksi Anda.</string>
     <string name="error_storage">Konten tersimpan tidak dapat dibaca atau ditulis. Periksa ruang kosong Anda.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">Sedang dibaca</string>
     <string name="group_finished">Selesai</string>
     <string name="library_no_match">Tidak ada yang cocok.</string>
-    <string name="library_empty">Pustaka Anda kosong. Buka EPUB, atau cari sesuatu di Buku gratis atau Artikel.</string>
+    <string name="library_empty">Pustaka Anda kosong. Buka file, atau cari sesuatu di Buku gratis atau Artikel.</string>
     <string name="articles_save_note">Ketuk tombol unduh di samping artikel untuk menyimpannya dan membacanya secara offline.</string>
     <string name="action_save_article">Simpan %1$s untuk nanti</string>
     <string name="label_article_saved">Tersimpan: %1$s</string>

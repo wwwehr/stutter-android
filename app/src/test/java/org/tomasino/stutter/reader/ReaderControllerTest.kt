@@ -25,6 +25,7 @@ import org.tomasino.stutter.fetcher.FileDownloader
 import org.tomasino.stutter.hyphenation.PatternHyphenator
 import org.tomasino.stutter.language.BasicLanguageResolver
 import org.tomasino.stutter.library.FileLibraryRepository
+import org.tomasino.stutter.library.ItemKind
 import org.tomasino.stutter.library.ReadingPosition
 import org.tomasino.stutter.samples.GutenbergBook
 import org.tomasino.stutter.samples.ArticleFeeds
@@ -34,6 +35,8 @@ import org.tomasino.stutter.samples.FileFeedRepository
 import org.tomasino.stutter.scheduler.MonotonicClock
 import org.tomasino.stutter.scheduler.SchedulerImpl
 import org.tomasino.stutter.settings.StutterOptions
+import org.tomasino.stutter.textfile.FileSource
+import org.tomasino.stutter.textfile.TextFileParser
 import org.tomasino.stutter.tokenizer.IcuTokenizer
 import java.io.File
 import java.io.IOException
@@ -84,6 +87,7 @@ class ReaderControllerTest {
             languageResolver = BasicLanguageResolver(),
             deviceLanguageTag = { "en" },
             epubParser = EpubParser(),
+            textFileParser = TextFileParser(),
             scaleCover = { it },
             tempDir = tempDir,
             sampleText = "Sample words",
@@ -106,7 +110,15 @@ class ReaderControllerTest {
         }
     }
 
-    private fun epub(name: String) = OpenRequest.Epub { target -> buildEpub(name, target) }
+    private fun epub(name: String) = OpenRequest.ImportedFile { target ->
+        buildEpub(name, target)
+        FileSource("$name.epub", "application/epub+zip")
+    }
+
+    private fun file(name: String?, type: String?, text: String) = OpenRequest.ImportedFile { target ->
+        target.writeText(text)
+        FileSource(name, type)
+    }
 
     private fun buildEpub(name: String, target: File) {
         EpubBuilder().apply {
@@ -158,6 +170,48 @@ class ReaderControllerTest {
         runCurrent()
         assertEquals("six", controller.word)
         assertTrue(tempDir.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun textAndMarkdownFilesAreStoredAndResumed() = runTest {
+        controller().run {
+            start(libraryMode, null)
+            open(file("notes.txt", "text/plain", "one two three"))
+            runCurrent()
+            session.seekToToken(2)
+            runCurrent()
+            // The name wins: many providers do not know Markdown.
+            open(file("guide.md", "application/octet-stream", "# Guide\n\nIntro\n\n## *First*\n\na b\n\n## Second\n\nc d"))
+            runCurrent()
+            assertEquals(listOf(null, "First", "Second"), session.state.value.document?.chapters?.map { it.title })
+            session.jumpTo(ReadingPosition(2, 1))
+            onBackground()
+            runCurrent()
+        }
+
+        val repository = library()
+        val controller = controller(repository)
+        controller.start(libraryMode, null)
+        runCurrent()
+        assertEquals("Guide", controller.session.state.value.document?.title)
+        assertEquals("c", controller.word)
+
+        val notes = repository.items.value.first { it.title == "notes" }
+        assertEquals(ItemKind.TextFile, notes.kind)
+        controller.open(file("renamed.txt", "text/plain", "one two three"))
+        runCurrent()
+        assertEquals("three", controller.word)
+        assertEquals(2, repository.items.value.size)
+        assertTrue(tempDir.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun badTextFileReportsAnError() = runTest {
+        val controller = controller()
+        controller.start(libraryMode, file("empty.txt", "text/plain", " \n"))
+        runCurrent()
+        assertEquals(ReaderMessage.NoReadableText, controller.state.value.message)
+        assertEquals("Sample", controller.word)
     }
 
     @Test
@@ -262,13 +316,13 @@ class ReaderControllerTest {
     @Test
     fun badFileReportsAnErrorAndKeepsWhatIsOpen() = runTest {
         val controller = controller()
-        controller.start(libraryMode, OpenRequest.Epub { it.writeText("garbage") })
+        controller.start(libraryMode, file("garbage.bin", "application/octet-stream", "garbage"))
         runCurrent()
         assertEquals(ReaderMessage.NotAnEpub, controller.state.value.message)
         assertEquals("Sample", controller.word)
 
         controller.dismissMessage()
-        controller.open(OpenRequest.Epub { throw IOException() })
+        controller.open(OpenRequest.ImportedFile { throw IOException() })
         runCurrent()
         assertEquals(ReaderMessage.CannotOpenFile, controller.state.value.message)
         assertFalse(controller.state.value.isImporting)
@@ -604,6 +658,10 @@ class ReaderControllerTest {
         controller.open(epub("Alpha"))
         runCurrent()
         assertEquals("Alpha", controller.word)
+        controller.open(file("notes.md", "text/markdown", "**Bold** words"))
+        runCurrent()
+        assertEquals("Bold", controller.word)
+        assertEquals("notes", controller.session.state.value.document?.title)
         controller.openTextOrUrl("Pasted words")
         runCurrent()
         assertEquals("Pasted", controller.word)

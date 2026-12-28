@@ -2,6 +2,7 @@ package org.tomasino.stutter.reader
 
 import android.app.Application
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,8 @@ import org.tomasino.stutter.samples.parseGutenbergBooks
 import org.tomasino.stutter.scheduler.SchedulerImpl
 import org.tomasino.stutter.settings.SettingsRepository
 import org.tomasino.stutter.settings.settingsDataStore
+import org.tomasino.stutter.textfile.FileSource
+import org.tomasino.stutter.textfile.TextFileParser
 import org.tomasino.stutter.tokenizer.IcuTokenizer
 import java.io.File
 import java.io.IOException
@@ -65,6 +68,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         languageResolver = BasicLanguageResolver(),
         deviceLanguageTag = { Locale.getDefault().toLanguageTag() },
         epubParser = EpubParser(),
+        textFileParser = TextFileParser(),
         scaleCover = ::scaleCover,
         tempDir = File(application.cacheDir, "import"),
         sampleText = application.getString(R.string.sample_text),
@@ -88,9 +92,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         if (isStarted) controller.open(request) else requestBeforeStart = request
     }
 
-    fun openEpub(uri: Uri) = open(OpenRequest.Epub { target -> copy(uri, target) })
+    /** [declaredType] is what the sending app says the file is. */
+    fun openFile(uri: Uri, declaredType: String? = null) =
+        open(OpenRequest.ImportedFile { target -> copy(uri, declaredType, target) })
 
-    private fun copy(uri: Uri, target: File) {
+    private fun copy(uri: Uri, declaredType: String?, target: File): FileSource {
         val resolver = getApplication<Application>().contentResolver
         try {
             val input = resolver.openInputStream(uri) ?: throw IOException("Cannot open document")
@@ -108,10 +114,20 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             }
+            return FileSource(displayName(uri), declaredType ?: resolver.getType(uri))
         } catch (ex: SecurityException) {
             // The permission granted with an intent does not outlive the task that received it.
             throw IOException("No permission to read document", ex)
         }
+    }
+
+    /** The name only helps to recognize the format, so a provider that cannot tell it is no error. */
+    private fun displayName(uri: Uri): String? = try {
+        getApplication<Application>().contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst() && cursor.columnCount > 0) cursor.getString(0) else null }
+    } catch (_: RuntimeException) {
+        null
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

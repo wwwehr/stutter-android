@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">Показывать индикатор прогресса</string>
     <string name="label_show_time_left">Показывать оставшееся время</string>
     <string name="label_show_cover">Показывать обложку книги</string>
-    <string name="action_open_epub">Открыть EPUB</string>
+    <string name="action_open_file">Открыть файл</string>
     <string name="action_save_to_library">Сохранить в библиотеку</string>
     <string name="action_add_bookmark">Добавить закладку</string>
     <string name="action_show_contents">Главы и закладки</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Книга открывается…</string>
     <string name="error_not_an_epub">Этот файл не является корректным EPUB.</string>
     <string name="error_drm">Эта книга защищена от копирования (DRM), и её нельзя открыть.</string>
-    <string name="error_no_text">В этой книге нет читаемого текста.</string>
-    <string name="error_too_large">Эта книга слишком большая.</string>
+    <string name="error_no_text">В этом файле нет читаемого текста.</string>
+    <string name="error_too_large">Этот файл слишком большой.</string>
     <string name="error_cannot_open">Не удалось открыть файл.</string>
     <string name="error_download">Не удалось скачать. Проверьте подключение.</string>
     <string name="error_storage">Не удалось прочитать или записать сохранённые данные. Проверьте свободное место.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">Читаю</string>
     <string name="group_finished">Прочитано</string>
     <string name="library_no_match">Ничего не найдено.</string>
-    <string name="library_empty">Библиотека пуста. Откройте EPUB или выберите что-нибудь в разделах «Бесплатные книги» и «Статьи».</string>
+    <string name="library_empty">Библиотека пуста. Откройте файл или выберите что-нибудь в разделах «Бесплатные книги» и «Статьи».</string>
     <string name="articles_save_note">Нажмите кнопку загрузки рядом со статьёй, чтобы сохранить её и читать без сети.</string>
     <string name="action_save_article">Сохранить «%1$s» на потом</string>
     <string name="label_article_saved">Сохранено: %1$s</string>

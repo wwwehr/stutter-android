@@ -22,8 +22,8 @@ Pasted text, shared text, and web articles are gone when you close the app, unle
 Tap **Open** and choose **Incognito** to save nothing at all. You can still read books, pasted text, web
 pages, and articles, but none of them, nor your place in them, is kept. If something is open when you
 switch back to **Library**, the app asks whether to keep it.
-Your existing library is hidden, not deleted. An EPUB opened in this mode is copied to a temporary
-file while it loads, and that file is deleted as soon as the book is open.
+Your existing library is hidden, not deleted. A file opened in this mode is copied to a temporary
+file while it loads, and that file is deleted as soon as it is open.
 
 ### When the app uses the network
 The app connects to the internet only when you ask it to:
@@ -59,6 +59,11 @@ handheld consoles. Classic is plain, and lets you pick a color scheme or your ow
 ### Open an EPUB
 Open an EPUB from the app, a file manager, or the share sheet. All EPUB 2 and EPUB 3 versions are supported.
 Books with copy protection (DRM) cannot be opened.
+
+### Open a text or Markdown file
+Open a plain text (`.txt`) or Markdown (`.md`) file of up to 5 MB the same three ways. Markdown symbols are
+removed, and headings become chapters. If a file manager does not offer Stutter for a Markdown file, open it
+from the app.
 
 ### Paste text
 Paste any plain text, or a web address, into the box on the **Open** screen, and tap **Read**.

@@ -90,7 +90,7 @@
     <string name="label_show_progress_bar">İlerleme çubuğunu göster</string>
     <string name="label_show_time_left">Kalan süreyi göster</string>
     <string name="label_show_cover">Kitap kapağını göster</string>
-    <string name="action_open_epub">EPUB aç</string>
+    <string name="action_open_file">Dosya aç</string>
     <string name="action_save_to_library">Kitaplığa kaydet</string>
     <string name="action_add_bookmark">Yer işareti ekle</string>
     <string name="action_show_contents">Bölümler ve yer işaretleri</string>
@@ -123,8 +123,8 @@
     <string name="status_opening_book">Kitap açılıyor…</string>
     <string name="error_not_an_epub">Bu dosya geçerli bir EPUB değil.</string>
     <string name="error_drm">Bu kitap kopya korumalı (DRM) ve açılamıyor.</string>
-    <string name="error_no_text">Bu kitapta okunabilir metin yok.</string>
-    <string name="error_too_large">Bu kitap açılamayacak kadar büyük.</string>
+    <string name="error_no_text">Bu dosyada okunabilir metin yok.</string>
+    <string name="error_too_large">Bu dosya açılamayacak kadar büyük.</string>
     <string name="error_cannot_open">Dosya açılamadı.</string>
     <string name="error_download">İndirme başarısız oldu. Bağlantınızı kontrol edin.</string>
     <string name="error_storage">Kayıtlı içerik okunamadı veya yazılamadı. Boş alanınızı kontrol edin.</string>
@@ -157,7 +157,7 @@
     <string name="group_reading">Okunuyor</string>
     <string name="group_finished">Bitti</string>
     <string name="library_no_match">Eşleşen bir şey yok.</string>
-    <string name="library_empty">Kitaplığınız boş. Bir EPUB açın ya da Ücretsiz kitaplar veya Makaleler bölümünden bir şey seçin.</string>
+    <string name="library_empty">Kitaplığınız boş. Bir dosya açın ya da Ücretsiz kitaplar veya Makaleler bölümünden bir şey seçin.</string>
     <string name="articles_save_note">Bir makaleyi çevrimdışı okumak üzere saklamak için yanındaki indirme düğmesine dokunun.</string>
     <string name="action_save_article">%1$s öğesini sonrası için kaydet</string>
     <string name="label_article_saved">Kaydedildi: %1$s</string>
