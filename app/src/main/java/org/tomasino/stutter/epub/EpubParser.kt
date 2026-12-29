@@ -4,6 +4,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
+import org.tomasino.stutter.tokenizer.imageParagraph
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -14,8 +15,13 @@ import java.util.zip.ZipFile
 /**
  * Reads EPUB 2 and EPUB 3 files. Features are detected rather than inferred from the declared
  * version, because hybrid and mislabeled files are common.
+ *
+ * @param scaleImage prepares a picture for the screen, or returns null for one not worth showing.
  */
-class EpubParser(private val limits: EpubLimits = EpubLimits()) {
+class EpubParser(
+    private val limits: EpubLimits = EpubLimits(),
+    private val scaleImage: (ByteArray) -> ByteArray? = { null },
+) {
 
     fun parse(file: File): EpubResult {
         if (file.length() > limits.maxFileBytes) return EpubResult.Error(EpubError.TooLarge)
@@ -64,7 +70,9 @@ class EpubParser(private val limits: EpubLimits = EpubLimits()) {
             val manifest = readManifest(opf, opfPath)
             val nav = manifest.values.firstOrNull { "nav" in it.properties }
             val sections = readSpine(opf, manifest, nav)
-            val chapters = buildChapters(sections, readToc(opf, manifest, nav))
+            val cover = findCover(opf, opfPath, manifest)
+            val images = readImages(sections, cover)
+            val chapters = buildChapters(sections, readToc(opf, manifest, nav), images)
             if (chapters.isEmpty()) throw EpubException(EpubError.NoReadableText)
 
             val metadata = opf.elements("metadata").firstOrNull() ?: opf
@@ -78,7 +86,8 @@ class EpubParser(private val limits: EpubLimits = EpubLimits()) {
                     .ifEmpty { null },
                 languageTag = metadata.firstText("language"),
                 chapters = chapters,
-                cover = findCover(opf, opfPath, manifest),
+                cover = cover,
+                images = images.scaled,
             )
         }
 
@@ -191,7 +200,50 @@ class EpubParser(private val limits: EpubLimits = EpubLimits()) {
             fragment = href.substringAfter('#', "").let(::percentDecode).ifEmpty { null },
         )
 
-        private fun buildChapters(sections: List<SpineSection>, toc: List<TocEntry>): List<EpubChapter> {
+        /** [indexByPath] says which of [scaled] a file became. Files that are not shown are missing. */
+        private inner class Images(val scaled: List<ByteArray>, val indexByPath: Map<String, Int>)
+
+        private fun readImages(sections: List<SpineSection>, cover: ByteArray?): Images {
+            val uses = sections.flatMap { section -> section.content.images.map { resolvePath(section.path, it.source) } }
+                .groupingBy { it }
+                .eachCount()
+            val scaled = mutableListOf<ByteArray>()
+            val indexByPath = mutableMapOf<String, Int>()
+            var totalBytes = 0L
+            for ((path, count) in uses) {
+                // What appears again and again is an ornament.
+                if (count > MAX_IMAGE_USES) continue
+                val bytes = readImage(path) ?: continue
+                if (cover != null && bytes.contentEquals(cover)) continue
+                val image = scaleImage(bytes) ?: continue
+                totalBytes += image.size
+                if (totalBytes > limits.maxTotalImageBytes) break
+                indexByPath[path] = scaled.size
+                scaled += image
+            }
+            return Images(scaled, indexByPath)
+        }
+
+        /** A broken picture must never fail the import. */
+        private fun readImage(path: String): ByteArray? = try {
+            readEntry(path)?.takeIf(::isRasterImage)
+        } catch (_: IOException) {
+            null
+        } catch (_: EpubException) {
+            null
+        }
+
+        /** Pictures do not count as blocks, so that chapters are the same with and without them. */
+        private fun buildChapters(
+            sections: List<SpineSection>,
+            toc: List<TocEntry>,
+            images: Images,
+        ): List<EpubChapter> {
+            val imagesByBlock = sections.flatMap { section ->
+                section.content.images.mapNotNull { image ->
+                    images.indexByPath[resolvePath(section.path, image.source)]?.let { section.firstBlock + image.block to it }
+                }
+            }.groupBy({ it.first }, { it.second })
             val blocks = sections.flatMap { it.content.blocks }
             val sectionsByPath = sections.associateBy { it.path }
             val titlesByStart = sortedMapOf<Int, String?>()
@@ -215,7 +267,13 @@ class EpubParser(private val limits: EpubLimits = EpubLimits()) {
                 if (start >= end) return@mapIndexedNotNull null
                 EpubChapter(
                     title = titlesByStart[start],
-                    text = blocks.subList(start, end).joinToString("\n\n"),
+                    text = buildList {
+                        // Pictures after the last block of the book have none to come before.
+                        for (block in start..if (end == blocks.size) end else end - 1) {
+                            imagesByBlock[block]?.forEach { add(imageParagraph(it)) }
+                            if (block < end) add(blocks[block])
+                        }
+                    }.joinToString("\n\n"),
                 )
             }
         }
@@ -258,7 +316,7 @@ class EpubParser(private val limits: EpubLimits = EpubLimits()) {
                 .mapNotNull { element ->
                     when (element.localName()) {
                         "img" -> element.attr("src")
-                        "image" -> element.attr("xlink:href").ifEmpty { element.attr("href") }
+                        "image" -> element.linkedImage()
                         else -> null
                     }
                 }
@@ -301,6 +359,7 @@ class EpubParser(private val limits: EpubLimits = EpubLimits()) {
         const val CONTAINER_PATH = "META-INF/container.xml"
         const val NCX_TYPE = "application/x-dtbncx+xml"
         const val MAX_TOC_DEPTH = 3
+        const val MAX_IMAGE_USES = 2
         val CONTENT_TYPES = setOf(
             "application/xhtml+xml",
             "application/x-dtbook+xml",

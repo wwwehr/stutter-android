@@ -181,6 +181,18 @@
     <string name="style_classic">Classic</string>
     <string name="style_touch_grid" translatable="false">Touch Grid</string>
     <string name="style_touch_grid_night" translatable="false">Touch Grid Night</string>
+    <string name="style_ember" translatable="false">Ember</string>
     <string name="style_wave" translatable="false">Wave</string>
     <string name="style_toy_box" translatable="false">Toy Box</string>
+    <string name="label_word_timing">Word timing</string>
+    <string name="timing_classic">Classic</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">For racing through light fiction. The speed includes the pauses, and quoted speech is tinted.</string>
+    <string name="action_previous_sentence">Previous sentence</string>
+    <string name="action_next_sentence">Next sentence</string>
+    <string name="label_picture">Picture</string>
+    <string name="picture_continue">Tap to continue</string>
+    <string name="picture_failed">This picture cannot be shown.</string>
+    <string name="timing_learning">Learning</string>
+    <string name="timing_learning_note">For what you want to remember. Rests after each sentence, shows the paragraph when paused, and stops after each chapter.</string>
 </resources>

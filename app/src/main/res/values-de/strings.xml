@@ -177,4 +177,15 @@
     <string name="action_discard">Verwerfen</string>
     <string name="label_style">Stil</string>
     <string name="style_classic">Klassisch</string>
+    <string name="label_word_timing">Wort-Timing</string>
+    <string name="timing_classic">Klassisch</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Zum schnellen Lesen leichter Romane. Die Geschwindigkeit enthält die Pausen, wörtliche Rede ist getönt.</string>
+    <string name="action_previous_sentence">Vorheriger Satz</string>
+    <string name="action_next_sentence">Nächster Satz</string>
+    <string name="label_picture">Bild</string>
+    <string name="picture_continue">Zum Fortfahren tippen</string>
+    <string name="picture_failed">Dieses Bild kann nicht angezeigt werden.</string>
+    <string name="timing_learning">Lernen</string>
+    <string name="timing_learning_note">Für alles, was du behalten willst. Pausiert nach jedem Satz, zeigt beim Anhalten den Absatz und stoppt nach jedem Kapitel.</string>
 </resources>

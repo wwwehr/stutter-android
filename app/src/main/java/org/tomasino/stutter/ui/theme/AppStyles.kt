@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import org.tomasino.stutter.R
@@ -48,7 +49,8 @@ class AppStyle(
     val colors: ColorScheme,
     val pageTop: Color,
     val pageBottom: Color,
-    val pattern: PagePattern,
+    /** Null for a plain page. */
+    val pattern: PagePattern?,
     val patternColor: Color,
     /** How much the page darkens while reading. */
     val dimming: Float,
@@ -56,6 +58,8 @@ class AppStyle(
     val readingArea: Face,
     val centerLetter: Color,
     val flanker: Color,
+    /** Pictures and covers are only as bright as this, and take on its color. */
+    val pictureLight: Color? = null,
     val button: (ButtonRole) -> Face,
 )
 
@@ -65,6 +69,13 @@ val LocalAppStyle = staticCompositionLocalOf<AppStyle?> { null }
 /** Null for the classic style. An unknown id, for example from a newer version, gives the first style. */
 fun appStyle(id: String): AppStyle? =
     if (id == STYLE_CLASSIC) null else APP_STYLES.firstOrNull { it.id == id } ?: APP_STYLES.first()
+
+/** The color of plain text in the reading area, where Classic only knows the color of the page. */
+internal fun readingTextColor(style: AppStyle?, backgroundColor: Int): Color = when {
+    style != null -> style.readingArea.content
+    Color(backgroundColor).luminance() > 0.5f -> Color.Black
+    else -> Color.White
+}
 
 /** The style's colors in place of the user's, which stay stored for the classic style. */
 fun AppearanceOptions.withStyle(style: AppStyle?): AppearanceOptions = if (style == null) {
@@ -207,6 +218,55 @@ private val TouchGridNight = AppStyle(
     },
 )
 
+private val EmberText = Color(0xFFD9903C)
+private val EmberRed = Color(0xFFE0482A)
+
+/** For the night: black where nothing is shown, dim and warm elsewhere, and almost no blue. */
+private val Ember = AppStyle(
+    id = "ember",
+    label = R.string.style_ember,
+    isDark = true,
+    colors = colors(
+        isDark = true,
+        accent = EmberText,
+        onAccent = Color(0xFF1A0B00),
+        page = Color.Black,
+        onPage = EmberText,
+        surface = Color(0xFF0C0602),
+        onSurface = EmberText,
+        raisedSurface = Color(0xFF241206),
+        quiet = Color(0xFFB07530),
+        outline = Color(0xFF6B431A),
+    ).copy(
+        error = EmberRed,
+        onError = Color.Black,
+        errorContainer = Color(0xFF3A1008),
+        onErrorContainer = EmberText,
+        tertiaryContainer = Color(0xFF241206),
+        onTertiaryContainer = EmberText,
+        inverseSurface = Color(0xFF3A200A),
+        inverseOnSurface = EmberText,
+        inversePrimary = EmberText,
+    ),
+    pageTop = Color.Black,
+    pageBottom = Color.Black,
+    pattern = null,
+    patternColor = Color.Transparent,
+    dimming = 0f,
+    titleBar = Face(Color(0xFF1C0E04), Color(0xFF1C0E04), EmberText, RoundedCornerShape(8.dp)),
+    readingArea = Face(
+        Color.Black, Color.Black, EmberText, RoundedCornerShape(8.dp), BorderStroke(1.dp, Color(0xFF3A230D)),
+    ),
+    centerLetter = EmberRed,
+    flanker = Color(0xFF9A652A),
+    pictureLight = Color(0xFFD08A40),
+    button = { role ->
+        val fill = if (role == ButtonRole.Play) Color(0xFF3A1E08) else Color(0xFF1C0E04)
+        val edge = if (role == ButtonRole.Play) Color(0xFFB07530) else Color(0xFF6B431A)
+        Face(fill, fill, EmberText, RoundedCornerShape(8.dp), BorderStroke(1.dp, edge))
+    },
+)
+
 private val Wave = AppStyle(
     id = "wave",
     label = R.string.style_wave,
@@ -287,4 +347,4 @@ private val ToyBox = AppStyle(
 )
 
 /** The first one is the default. */
-val APP_STYLES = listOf(TouchGrid, TouchGridNight, Wave, ToyBox)
+val APP_STYLES = listOf(TouchGrid, TouchGridNight, Ember, Wave, ToyBox)

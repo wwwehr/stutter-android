@@ -2,6 +2,7 @@ package org.tomasino.stutter.reader
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,7 +33,7 @@ import org.tomasino.stutter.samples.ArticleFeeds
 import org.tomasino.stutter.samples.Article
 import org.tomasino.stutter.samples.ArticleSource
 import org.tomasino.stutter.samples.FileFeedRepository
-import org.tomasino.stutter.scheduler.MonotonicClock
+import org.tomasino.stutter.scheduler.FakeFrameClock
 import org.tomasino.stutter.scheduler.SchedulerImpl
 import org.tomasino.stutter.settings.StutterOptions
 import org.tomasino.stutter.textfile.FileSource
@@ -95,18 +96,13 @@ class ReaderControllerTest {
         ) { onPosition, onReadError ->
             ReadingSession(
                 backgroundScope,
-                SchedulerImpl(
-                    backgroundScope,
-                    object : MonotonicClock {
-                        override fun nowMs() = testScheduler.currentTime
-                    },
-                ),
+                SchedulerImpl(backgroundScope, FakeFrameClock(testScheduler)),
                 IcuTokenizer(),
                 PatternHyphenator(),
                 StandardTestDispatcher(testScheduler),
                 onPosition,
                 onReadError,
-            )
+            ).also { session -> backgroundScope.launch { session.drawEveryWord(testScheduler) } }
         }
     }
 

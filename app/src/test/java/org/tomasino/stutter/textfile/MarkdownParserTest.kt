@@ -2,10 +2,13 @@ package org.tomasino.stutter.textfile
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.tomasino.stutter.tokenizer.codeParagraph
+import org.tomasino.stutter.tokenizer.tableParagraph
+import org.tomasino.stutter.tokenizer.withoutStills
 
 class MarkdownParserTest {
-    private fun text(markdown: String) = MarkdownParser.parse(markdown).chapters.joinToString("\n\n") { it.text }
-    private fun chapters(markdown: String) = MarkdownParser.parse(markdown).chapters.map { it.title to it.text }
+    private fun text(markdown: String) = MarkdownParser.parse(markdown).chapters.joinToString("\n\n") { withoutStills(it.text) }
+    private fun chapters(markdown: String) = MarkdownParser.parse(markdown).chapters.map { it.title to withoutStills(it.text) }
 
     @Test
     fun symbolsAreNotRead() {
@@ -45,5 +48,14 @@ class MarkdownParserTest {
         val document = MarkdownParser.parse("---\ntitle: My Post\ndate: 2024-01-01\n---\n\n# Heading\n\nBody")
         assertEquals("My Post", document.title)
         assertEquals("Heading\n\nBody", document.chapters.single().text)
+    }
+
+    @Test
+    fun codeAndTablesStayInOnePiece() {
+        val text = MarkdownParser.parse("Run\n\n```\nif (a) {\n\n    b()\n}\n```\n\n| A | B |\n|---|---|\n| 1 | 2 |").chapters.single().text
+
+        val code = codeParagraph("if (a) {\n\n    b()\n}")
+        val table = tableParagraph(listOf(listOf("A", "B"), listOf("1", "2")))
+        assertEquals("Run\n\n$code\n\n$table", text)
     }
 }

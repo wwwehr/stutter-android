@@ -36,6 +36,13 @@ internal fun segmentsFor(text: String, locale: Locale): List<Segment> {
     return segments
 }
 
+private val LANGUAGES_WITHOUT_SPACES = setOf("ja", "zh", "th", "lo", "km", "my")
+
+internal fun separatesWordsWithSpaces(locale: Locale): Boolean = locale.language !in LANGUAGES_WITHOUT_SPACES
+
+internal fun separatesWordsWithSpaces(languageTag: String?): Boolean =
+    separatesWordsWithSpaces(languageTag?.ifBlank { null }?.let(Locale::forLanguageTag) ?: Locale.getDefault())
+
 internal val SENTENCE_END_REGEX = Regex("[.!?]|[。！？؟]")
 internal val TRIVIAL_PUNCTUATION_REGEX =
     Regex("^[\\p{P}\\p{S}。、・：；？！「」（）【】『』［］〔〕〈〉《》]+$")

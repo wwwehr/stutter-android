@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -18,7 +18,7 @@ import org.tomasino.stutter.tokenizer.Token
 class SchedulerTest {
     @Test
     fun emitsTokensInOrder() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions())
 
@@ -35,7 +35,7 @@ class SchedulerTest {
 
     @Test
     fun pauseResumePreservesIndex() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"))
         scheduler.load(tokens, baseOptions())
 
@@ -61,7 +61,7 @@ class SchedulerTest {
 
     @Test
     fun restartResetsToZero() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"))
         scheduler.load(tokens, baseOptions())
 
@@ -79,7 +79,7 @@ class SchedulerTest {
 
     @Test
     fun restartWhilePausedEmitsFirstAndStaysPaused() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions())
 
@@ -103,7 +103,7 @@ class SchedulerTest {
 
     @Test
     fun skipWhilePausedEmitsAndStaysPaused() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions().copy(skipCount = 1))
 
@@ -124,8 +124,27 @@ class SchedulerTest {
     }
 
     @Test
+    fun skipWhilePausedCountsFromTheWordOnScreen() = runTest {
+        val scheduler = drawnScheduler()
+        scheduler.load(List(30) { token("w$it") }, baseOptions().copy(skipCount = 10))
+        val events = mutableListOf<ScheduledToken>()
+        backgroundScope.launch { scheduler.events.toList(events) }
+        runCurrent()
+
+        scheduler.seekTo(15)
+        scheduler.skipBack()
+        scheduler.skipForward()
+        scheduler.skipForward()
+        scheduler.skipForward()
+        runCurrent()
+
+        assertEquals(listOf(15, 5, 15, 25, 29), events.map { it.index })
+        assertEquals(SchedulerState.Paused, scheduler.state.value)
+    }
+
+    @Test
     fun skipWhilePlayingContinuesPlayback() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions().copy(skipCount = 1))
 
@@ -148,7 +167,7 @@ class SchedulerTest {
 
     @Test
     fun driftCorrectionUsesTargetTimestamps() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions())
 
@@ -160,14 +179,14 @@ class SchedulerTest {
         runCurrent()
         job.join()
 
-        val targets = events.map { it.targetTimeMs }
+        val targets = events.map { it.targetTimeNanos / NANOS_PER_MS }
         assertEquals(listOf(0L, 1000L, 2000L), targets)
-        assertTrue(events.last().targetTimeMs <= testScheduler.currentTime)
+        assertTrue(events.last().targetTimeNanos / NANOS_PER_MS <= testScheduler.currentTime)
     }
 
     @Test
     fun paragraphDelayAppliesOnTopOfBaseTiming() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(
             token("one", isParagraphEnd = true),
             token("two"),
@@ -187,12 +206,12 @@ class SchedulerTest {
         runCurrent()
         job.join()
 
-        assertEquals(listOf(0L, 2000L), events.map { it.targetTimeMs })
+        assertEquals(listOf(0L, 2000L), events.map { it.targetTimeNanos / NANOS_PER_MS })
     }
 
     @Test
     fun seekWhilePausedEmitsTargetAndStaysPaused() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions())
 
@@ -210,7 +229,7 @@ class SchedulerTest {
 
     @Test
     fun seekWhilePlayingContinuesPlaybackFromTarget() = runTest {
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val scheduler = drawnScheduler()
         val tokens = listOf(token("one"), token("two"), token("three"))
         scheduler.load(tokens, baseOptions())
 
@@ -227,6 +246,15 @@ class SchedulerTest {
 
         assertEquals(listOf(0, 1, 2), events.map { it.index })
         assertEquals(SchedulerState.Finished, scheduler.state.value)
+    }
+
+    /** Every word is drawn the moment it is shown. */
+    private fun TestScope.drawnScheduler(): Scheduler {
+        val clock = FakeFrameClock(testScheduler)
+        return SchedulerImpl(backgroundScope, clock).also {
+            FakeScreen(backgroundScope, testScheduler, it, clock)
+            runCurrent()
+        }
     }
 
     private fun baseOptions(): PlaybackOptions {
@@ -252,11 +280,4 @@ class SchedulerTest {
             isParagraphEnd = isParagraphEnd,
         )
     }
-}
-
-@OptIn(ExperimentalCoroutinesApi::class)
-private class TestMonotonicClock(
-    private val scheduler: TestCoroutineScheduler,
-) : MonotonicClock {
-    override fun nowMs(): Long = scheduler.currentTime
 }

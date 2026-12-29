@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,6 +39,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.floor
 import kotlinx.coroutines.Dispatchers
@@ -260,6 +263,7 @@ fun DocumentCover(document: OpenDocument, modifier: Modifier = Modifier) {
                 document.title ?: stringResource(R.string.library_untitled),
             ),
             contentScale = ContentScale.Fit,
+            colorFilter = pictureFilter(),
             modifier = modifier,
         )
     }
@@ -277,13 +281,17 @@ fun DocumentProgressBar(progress: Float, color: Color, trackColor: Color, modifi
             .fillMaxWidth()
             .height(4.dp)
             .background(trackColor)
+            // Drawn, because a width would lay out the screen again at every word.
+            .drawBehind {
+                val width = size.width * progress
+                val start = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                drawRect(color, topLeft = Offset(start, 0f), size = Size(width, size.height))
+            }
             .semantics {
                 contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
             },
-    ) {
-        Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().background(color))
-    }
+    )
 }
 
 @Composable

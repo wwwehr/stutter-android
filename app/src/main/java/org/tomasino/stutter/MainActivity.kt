@@ -71,6 +71,7 @@ import androidx.annotation.StringRes
 import org.tomasino.stutter.settings.AppearanceOptions
 import org.tomasino.stutter.settings.LanguageOptions
 import org.tomasino.stutter.settings.PlaybackOptions
+import org.tomasino.stutter.settings.ReadingMode
 import org.tomasino.stutter.settings.ReadingOptions
 import org.tomasino.stutter.settings.STYLE_CLASSIC
 import org.tomasino.stutter.settings.SettingsRepository
@@ -82,6 +83,7 @@ import org.tomasino.stutter.settings.DEFAULT_COLOR_SCHEME_ID
 import org.tomasino.stutter.settings.applyColorScheme
 import org.tomasino.stutter.settings.colorSchemeLabel
 import org.tomasino.stutter.ui.AppButton
+import org.tomasino.stutter.ui.ReadingModeSwitch
 import org.tomasino.stutter.ui.StylePicker
 import org.tomasino.stutter.ui.StyledPage
 import org.tomasino.stutter.ui.theme.appStyle
@@ -301,6 +303,16 @@ fun SettingsScreen(repository: SettingsRepository, modifier: Modifier = Modifier
         Spacer(modifier = Modifier.height(8.dp))
 
         SectionFrame(title = stringResource(R.string.section_timing_features)) {
+            Text(stringResource(R.string.label_word_timing))
+            ReadingModeSwitch(
+                selected = options.playback.mode,
+                onSelect = { mode -> scope.launch { repository.setReadingMode(mode) } },
+            )
+            when (options.playback.mode) {
+                ReadingMode.Classic -> Unit
+                ReadingMode.Blaze -> Text(stringResource(R.string.timing_blaze_note))
+                ReadingMode.Learning -> Text(stringResource(R.string.timing_learning_note))
+            }
             IntSliderRow(
                 label = stringResource(R.string.label_wpm),
                 value = options.playback.wpm,
@@ -312,74 +324,77 @@ fun SettingsScreen(repository: SettingsRepository, modifier: Modifier = Modifier
                     repository.setPlaybackOptions(options.playback.copy(wpm = newValue))
                 }
             }
-            IntSliderRow(
-                label = stringResource(R.string.label_slow_start_count),
-                value = options.playback.slowStartCount,
-                min = PlaybackOptions.MIN_SLOW_START,
-                max = PlaybackOptions.MAX_SLOW_START,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(slowStartCount = newValue))
+            // The delays below belong to classic timing. The other modes have their own.
+            if (options.playback.mode == ReadingMode.Classic) {
+                IntSliderRow(
+                    label = stringResource(R.string.label_slow_start_count),
+                    value = options.playback.slowStartCount,
+                    min = PlaybackOptions.MIN_SLOW_START,
+                    max = PlaybackOptions.MAX_SLOW_START,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(slowStartCount = newValue))
+                    }
                 }
-            }
-            FloatSliderRow(
-                label = stringResource(R.string.label_paragraph_delay),
-                value = options.playback.paragraphDelay,
-                min = PlaybackOptions.MIN_PARAGRAPH_DELAY,
-                max = PlaybackOptions.MAX_PARAGRAPH_DELAY,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(paragraphDelay = newValue))
+                FloatSliderRow(
+                    label = stringResource(R.string.label_paragraph_delay),
+                    value = options.playback.paragraphDelay,
+                    min = PlaybackOptions.MIN_PARAGRAPH_DELAY,
+                    max = PlaybackOptions.MAX_PARAGRAPH_DELAY,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(paragraphDelay = newValue))
+                    }
                 }
-            }
-            FloatSliderRow(
-                label = stringResource(R.string.label_sentence_delay),
-                value = options.playback.sentenceDelay,
-                min = PlaybackOptions.MIN_SENTENCE_DELAY,
-                max = PlaybackOptions.MAX_SENTENCE_DELAY,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(sentenceDelay = newValue))
+                FloatSliderRow(
+                    label = stringResource(R.string.label_sentence_delay),
+                    value = options.playback.sentenceDelay,
+                    min = PlaybackOptions.MIN_SENTENCE_DELAY,
+                    max = PlaybackOptions.MAX_SENTENCE_DELAY,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(sentenceDelay = newValue))
+                    }
                 }
-            }
-            FloatSliderRow(
-                label = stringResource(R.string.label_other_punctuation_delay),
-                value = options.playback.otherPuncDelay,
-                min = PlaybackOptions.MIN_OTHER_PUNC_DELAY,
-                max = PlaybackOptions.MAX_OTHER_PUNC_DELAY,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(otherPuncDelay = newValue))
+                FloatSliderRow(
+                    label = stringResource(R.string.label_other_punctuation_delay),
+                    value = options.playback.otherPuncDelay,
+                    min = PlaybackOptions.MIN_OTHER_PUNC_DELAY,
+                    max = PlaybackOptions.MAX_OTHER_PUNC_DELAY,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(otherPuncDelay = newValue))
+                    }
                 }
-            }
-            FloatSliderRow(
-                label = stringResource(R.string.label_short_word_delay),
-                value = options.playback.shortWordDelay,
-                min = PlaybackOptions.MIN_SHORT_WORD_DELAY,
-                max = PlaybackOptions.MAX_SHORT_WORD_DELAY,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(shortWordDelay = newValue))
+                FloatSliderRow(
+                    label = stringResource(R.string.label_short_word_delay),
+                    value = options.playback.shortWordDelay,
+                    min = PlaybackOptions.MIN_SHORT_WORD_DELAY,
+                    max = PlaybackOptions.MAX_SHORT_WORD_DELAY,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(shortWordDelay = newValue))
+                    }
                 }
-            }
-            FloatSliderRow(
-                label = stringResource(R.string.label_long_word_delay),
-                value = options.playback.longWordDelay,
-                min = PlaybackOptions.MIN_LONG_WORD_DELAY,
-                max = PlaybackOptions.MAX_LONG_WORD_DELAY,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(longWordDelay = newValue))
+                FloatSliderRow(
+                    label = stringResource(R.string.label_long_word_delay),
+                    value = options.playback.longWordDelay,
+                    min = PlaybackOptions.MIN_LONG_WORD_DELAY,
+                    max = PlaybackOptions.MAX_LONG_WORD_DELAY,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(longWordDelay = newValue))
+                    }
                 }
-            }
-            FloatSliderRow(
-                label = stringResource(R.string.label_numeric_delay),
-                value = options.playback.numericDelay,
-                min = PlaybackOptions.MIN_NUMERIC_DELAY,
-                max = PlaybackOptions.MAX_NUMERIC_DELAY,
-            ) { newValue ->
-                scope.launch {
-                    repository.setPlaybackOptions(options.playback.copy(numericDelay = newValue))
+                FloatSliderRow(
+                    label = stringResource(R.string.label_numeric_delay),
+                    value = options.playback.numericDelay,
+                    min = PlaybackOptions.MIN_NUMERIC_DELAY,
+                    max = PlaybackOptions.MAX_NUMERIC_DELAY,
+                ) { newValue ->
+                    scope.launch {
+                        repository.setPlaybackOptions(options.playback.copy(numericDelay = newValue))
+                    }
                 }
             }
             IntSliderRow(

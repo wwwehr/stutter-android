@@ -3,6 +3,7 @@ package org.tomasino.stutter.extractor
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import org.tomasino.stutter.tokenizer.codeParagraph
 
 class BasicExtractor : Extractor {
     override fun extract(html: String): ExtractResult {
@@ -58,7 +59,7 @@ class BasicExtractor : Extractor {
 
     private fun extractStructuredText(root: Element): String {
         val blocks = root.select("p,blockquote,li,h1,h2,h3,h4,h5,h6,pre")
-            .map { it.text().trim() }
+            .map { (if (it.normalName() == "pre") codeParagraph(it.wholeText()) else null) ?: it.text().trim() }
             .filter { it.isNotEmpty() }
         if (blocks.isNotEmpty()) {
             return blocks.joinToString("\n\n")

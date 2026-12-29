@@ -60,7 +60,6 @@ class ScreenshotCaptureTest {
         ActivityScenario.launch<ReaderActivity>(intent).use {
             device.wait(Until.hasObject(By.desc(context.getString(R.string.action_play))), timeoutMs)
 
-            ensureInputShelfExpanded(device, context)
             device.waitForIdle()
             Thread.sleep(500)
             takeScreenshot(device, outputDir, if (isDark) "3_dark_home" else "1_light_home")
@@ -85,15 +84,6 @@ class ScreenshotCaptureTest {
             Thread.sleep(200)
         }
         device.waitForIdle()
-    }
-
-    private fun ensureInputShelfExpanded(device: UiDevice, context: Context) {
-        val expandLabel = context.getString(R.string.action_expand_input_shelf)
-        val expand = device.findObject(By.desc(expandLabel))
-        if (expand != null) {
-            expand.click()
-            device.waitForIdle()
-        }
     }
 
     private fun startPlayback(device: UiDevice, context: Context) {

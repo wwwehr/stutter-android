@@ -177,4 +177,15 @@
     <string name="action_discard">Scarta</string>
     <string name="label_style">Stile</string>
     <string name="style_classic">Classico</string>
+    <string name="label_word_timing">Ritmo delle parole</string>
+    <string name="timing_classic">Classico</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Per divorare romanzi leggeri. La velocità comprende le pause e i dialoghi tra virgolette sono colorati.</string>
+    <string name="action_previous_sentence">Frase precedente</string>
+    <string name="action_next_sentence">Frase successiva</string>
+    <string name="label_picture">Immagine</string>
+    <string name="picture_continue">Tocca per continuare</string>
+    <string name="picture_failed">Impossibile mostrare questa immagine.</string>
+    <string name="timing_learning">Studio</string>
+    <string name="timing_learning_note">Per ciò che vuoi ricordare. Fa una pausa dopo ogni frase, mostra il paragrafo quando è in pausa e si ferma dopo ogni capitolo.</string>
 </resources>

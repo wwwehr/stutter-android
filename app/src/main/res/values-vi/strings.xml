@@ -177,4 +177,15 @@
     <string name="action_discard">Bỏ</string>
     <string name="label_style">Kiểu</string>
     <string name="style_classic">Cổ điển</string>
+    <string name="label_word_timing">Nhịp từ</string>
+    <string name="timing_classic">Cổ điển</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Để đọc lướt nhanh truyện giải trí. Tốc độ đã gồm các quãng nghỉ, và lời thoại trong ngoặc kép được tô màu nhẹ.</string>
+    <string name="action_previous_sentence">Câu trước</string>
+    <string name="action_next_sentence">Câu sau</string>
+    <string name="label_picture">Hình ảnh</string>
+    <string name="picture_continue">Chạm để tiếp tục</string>
+    <string name="picture_failed">Không thể hiển thị hình ảnh này.</string>
+    <string name="timing_learning">Học</string>
+    <string name="timing_learning_note">Dành cho những gì bạn muốn ghi nhớ. Nghỉ sau mỗi câu, hiện đoạn văn khi tạm dừng và dừng lại sau mỗi chương.</string>
 </resources>

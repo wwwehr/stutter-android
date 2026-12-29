@@ -177,4 +177,15 @@
     <string name="action_discard">Не сохранять</string>
     <string name="label_style">Стиль</string>
     <string name="style_classic">Классический</string>
+    <string name="label_word_timing">Ритм слов</string>
+    <string name="timing_classic">Классический</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Для быстрого чтения лёгкой прозы. Скорость учитывает паузы, а речь в кавычках слегка окрашена.</string>
+    <string name="action_previous_sentence">Предыдущее предложение</string>
+    <string name="action_next_sentence">Следующее предложение</string>
+    <string name="label_picture">Изображение</string>
+    <string name="picture_continue">Нажмите, чтобы продолжить</string>
+    <string name="picture_failed">Не удалось показать это изображение.</string>
+    <string name="timing_learning">Учёба</string>
+    <string name="timing_learning_note">Для того, что хочется запомнить. Делает паузу после каждого предложения, при остановке показывает абзац и останавливается после каждой главы.</string>
 </resources>

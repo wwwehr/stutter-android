@@ -103,4 +103,6 @@ private class FakeScheduler(initialState: SchedulerState) : Scheduler {
     override fun skipForward() = Unit
 
     override fun skipBack() = Unit
+
+    override fun onDrawn(presentation: Long, timeNanos: Long) = Unit
 }

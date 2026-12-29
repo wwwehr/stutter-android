@@ -15,8 +15,7 @@ class IcuTokenizer : Tokenizer {
             ?: Locale.getDefault()
 
         val segments = segmentsFor(text, locale)
-        val noSpaceLanguages = setOf("ja", "zh", "th", "lo", "km", "my")
-        val isSpaceDelimited = !noSpaceLanguages.contains(locale.language)
+        val isSpaceDelimited = separatesWordsWithSpaces(locale)
 
         val tokens = if (isSpaceDelimited) {
             tokenizeSpaceDelimited(segments)

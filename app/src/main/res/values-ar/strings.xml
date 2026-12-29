@@ -177,4 +177,15 @@
     <string name="action_discard">تجاهل</string>
     <string name="label_style">النمط</string>
     <string name="style_classic">كلاسيكي</string>
+    <string name="label_word_timing">توقيت الكلمات</string>
+    <string name="timing_classic">كلاسيكي</string>
+    <string name="timing_blaze">سريع</string>
+    <string name="timing_blaze_note">لقراءة الروايات الخفيفة بسرعة. تشمل السرعة الوقفات، ويُلوَّن الكلام المقتبس قليلًا.</string>
+    <string name="action_previous_sentence">الجملة السابقة</string>
+    <string name="action_next_sentence">الجملة التالية</string>
+    <string name="label_picture">صورة</string>
+    <string name="picture_continue">انقر للمتابعة</string>
+    <string name="picture_failed">لا يمكن عرض هذه الصورة.</string>
+    <string name="timing_learning">تعلّم</string>
+    <string name="timing_learning_note">لما تريد أن تتذكره. يتوقف قليلًا بعد كل جملة، ويعرض الفقرة عند الإيقاف المؤقت، ويتوقف بعد كل فصل.</string>
 </resources>

@@ -8,7 +8,9 @@ import org.tomasino.stutter.tokenizer.Token
 data class ScheduledToken(
     val index: Int,
     val token: Token,
-    val targetTimeMs: Long,
+    val targetTimeNanos: Long,
+    /** New each time a word is shown, even when it is the same word. */
+    val presentation: Long,
 )
 
 sealed class SchedulerState {
@@ -31,4 +33,7 @@ interface Scheduler {
     fun seekTo(index: Int)
     fun skipForward()
     fun skipBack()
+
+    /** Reports that the word of [presentation] is on screen. The next word waits for this. */
+    fun onDrawn(presentation: Long, timeNanos: Long)
 }

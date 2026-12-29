@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+        <!-- Exported so that adb can reach it. This build type is never distributed. -->
+        <receiver
+            android:name=".perf.PerfReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="org.tomasino.stutter.perf.CONFIGURE" />
+                <action android:name="org.tomasino.stutter.perf.RESET" />
+                <action android:name="org.tomasino.stutter.perf.STALL" />
+                <action android:name="org.tomasino.stutter.perf.DUMP" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

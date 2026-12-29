@@ -177,4 +177,15 @@
     <string name="action_discard">వదిలేయి</string>
     <string name="label_style">శైలి</string>
     <string name="style_classic">క్లాసిక్</string>
+    <string name="label_word_timing">పదాల సమయం</string>
+    <string name="timing_classic">క్లాసిక్</string>
+    <string name="timing_blaze">వేగం</string>
+    <string name="timing_blaze_note">తేలికపాటి కథలను వేగంగా చదవడానికి. వేగంలో విరామాలు కూడా ఉంటాయి, ఉటంకించిన మాటలు లేత రంగులో కనిపిస్తాయి.</string>
+    <string name="action_previous_sentence">మునుపటి వాక్యం</string>
+    <string name="action_next_sentence">తదుపరి వాక్యం</string>
+    <string name="label_picture">చిత్రం</string>
+    <string name="picture_continue">కొనసాగించడానికి నొక్కండి</string>
+    <string name="picture_failed">ఈ చిత్రాన్ని చూపడం సాధ్యం కాదు.</string>
+    <string name="timing_learning">నేర్చుకోవడం</string>
+    <string name="timing_learning_note">గుర్తుంచుకోవాలనుకునే వాటి కోసం. ప్రతి వాక్యం తర్వాత కాసేపు ఆగుతుంది, పాజ్ చేసినప్పుడు పేరాను చూపిస్తుంది, ప్రతి అధ్యాయం తర్వాత ఆగిపోతుంది.</string>
 </resources>

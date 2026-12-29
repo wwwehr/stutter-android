@@ -33,6 +33,7 @@ import org.tomasino.stutter.samples.ArticleFeeds
 import org.tomasino.stutter.samples.ArticleSource
 import org.tomasino.stutter.samples.FeedRepository
 import org.tomasino.stutter.samples.GutenbergBook
+import org.tomasino.stutter.settings.ReadingMode
 import org.tomasino.stutter.settings.StutterOptions
 import org.tomasino.stutter.textfile.FileSource
 import org.tomasino.stutter.textfile.TextFileError
@@ -370,6 +371,7 @@ class ReaderController(
                     kind = ItemKind.Epub,
                     chapters = parsed.book.chapters.map { ChapterContent(it.title, it.text) },
                     cover = parsed.book.cover?.let(scaleCover),
+                    images = parsed.book.images,
                     sourceId = sourceId,
                     origin = origin,
                 ),
@@ -582,6 +584,7 @@ class ReaderController(
                 chapters = item.chapters,
                 itemId = item.id,
                 cover = cover,
+                readImage = { library.readImage(item.id, it) },
                 readChapter = { library.readChapter(item.id, it) },
             ),
             position = item.position,
@@ -630,6 +633,7 @@ class ReaderController(
         languageTag = languageTag,
         chapters = chapters.map { ChapterInfo(it.title, it.text.length) },
         cover = cover,
+        readImage = { images.getOrNull(it) },
         readChapter = { chapters[it].text },
     )
 
@@ -637,7 +641,8 @@ class ReaderController(
         playback = options.playback,
         maxWordLength = options.textHandling.maxWordLength,
         languageTag = resolveLanguage(options, documentLanguageTag),
-        autoContinueChapters = options.reading.autoContinueChapters,
+        // The end of a chapter is a place to think about it.
+        autoContinueChapters = options.reading.autoContinueChapters && options.playback.mode != ReadingMode.Learning,
         countWords = options.reading.showTimeLeft,
     )
 
@@ -702,6 +707,7 @@ internal fun snippet(tokens: List<Token>, index: Int, wordCount: Int = 12): Stri
     return tokens.asSequence()
         .drop(tokenStart(tokens, index))
         .takeWhile { it.wordIndex < firstWord + wordCount }
+        .filter { it.still == null }
         .groupBy { it.wordIndex }
         .values
         .joinToString(" ") { parts -> parts.joinToString("") { it.text } }

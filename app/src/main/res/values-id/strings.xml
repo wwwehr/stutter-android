@@ -177,4 +177,15 @@
     <string name="action_discard">Buang</string>
     <string name="label_style">Gaya</string>
     <string name="style_classic">Klasik</string>
+    <string name="label_word_timing">Waktu kata</string>
+    <string name="timing_classic">Klasik</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Untuk melahap fiksi ringan. Kecepatan sudah termasuk jeda, dan ucapan dalam tanda kutip diberi warna.</string>
+    <string name="action_previous_sentence">Kalimat sebelumnya</string>
+    <string name="action_next_sentence">Kalimat berikutnya</string>
+    <string name="label_picture">Gambar</string>
+    <string name="picture_continue">Ketuk untuk melanjutkan</string>
+    <string name="picture_failed">Gambar ini tidak dapat ditampilkan.</string>
+    <string name="timing_learning">Belajar</string>
+    <string name="timing_learning_note">Untuk hal yang ingin Anda ingat. Berhenti sejenak setelah tiap kalimat, menampilkan paragraf saat dijeda, dan berhenti setelah tiap bab.</string>
 </resources>

@@ -33,6 +33,8 @@ android {
         versionCode = 30
         versionName = "1.4.4"
 
+        buildConfigField("boolean", "PLAYBACK_TRACE", "false")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val screenshotUiMode = providers.gradleProperty("screenshotUiMode").orNull
         if (!screenshotUiMode.isNullOrBlank()) {
@@ -54,6 +56,14 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Release code that a shell can profile, for scripts/perf-run.sh. Installs beside the real app.
+        create("perf") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".perf"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "PLAYBACK_TRACE", "true")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -64,6 +74,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"
@@ -72,6 +83,11 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+}
+
+androidComponents {
+    // The same code as release, but with tracing that needs a device.
+    beforeVariants(selector().withBuildType("perf")) { it.enableUnitTest = false }
 }
 
 licenseReport {

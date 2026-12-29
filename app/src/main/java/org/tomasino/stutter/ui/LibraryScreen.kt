@@ -368,7 +368,12 @@ private fun Thumbnail(file: File?, kind: ItemKind) {
     Box(modifier = Modifier.size(width = 40.dp, height = 60.dp), contentAlignment = Alignment.Center) {
         val bitmap = image
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = null, contentScale = ContentScale.Fit)
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                colorFilter = pictureFilter(),
+            )
         } else {
             val icon = when (kind) {
                 ItemKind.Epub -> Icons.AutoMirrored.Filled.MenuBook

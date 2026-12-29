@@ -177,4 +177,15 @@
     <string name="action_discard">ทิ้ง</string>
     <string name="label_style">สไตล์</string>
     <string name="style_classic">คลาสสิก</string>
+    <string name="label_word_timing">จังหวะคำ</string>
+    <string name="timing_classic">คลาสสิก</string>
+    <string name="timing_blaze">เร็ว</string>
+    <string name="timing_blaze_note">สำหรับอ่านนิยายเบา ๆ อย่างรวดเร็ว ความเร็วนับรวมช่วงหยุด และคำพูดในเครื่องหมายคำพูดจะมีสีต่างเล็กน้อย</string>
+    <string name="action_previous_sentence">ประโยคก่อนหน้า</string>
+    <string name="action_next_sentence">ประโยคถัดไป</string>
+    <string name="label_picture">รูปภาพ</string>
+    <string name="picture_continue">แตะเพื่ออ่านต่อ</string>
+    <string name="picture_failed">ไม่สามารถแสดงรูปภาพนี้ได้</string>
+    <string name="timing_learning">เรียนรู้</string>
+    <string name="timing_learning_note">สำหรับสิ่งที่อยากจดจำ พักหลังทุกประโยค แสดงย่อหน้าเมื่อหยุดชั่วคราว และหยุดหลังจบแต่ละบท</string>
 </resources>

@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
@@ -71,9 +73,15 @@ fun StyledPage(classicColor: Color, dimming: () -> Float = { 0f }, content: @Com
     }
 }
 
+/** For every picture that comes from a book. */
+@Composable
+internal fun pictureFilter(): ColorFilter? =
+    LocalAppStyle.current?.pictureLight?.let { ColorFilter.tint(it, BlendMode.Modulate) }
+
 internal fun Modifier.page(style: AppStyle) = clipToBounds().drawBehind {
     drawRect(Brush.verticalGradient(listOf(style.pageTop, style.pageBottom)))
     when (style.pattern) {
+        null -> Unit
         PagePattern.Grid -> drawGrid(style.patternColor)
         PagePattern.Dots -> drawDots(style.patternColor)
         PagePattern.Waves -> {

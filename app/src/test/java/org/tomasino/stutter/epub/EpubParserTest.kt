@@ -1,5 +1,9 @@
 package org.tomasino.stutter.epub
 
+import org.tomasino.stutter.tokenizer.codeParagraph
+import org.tomasino.stutter.tokenizer.imageParagraph
+import org.tomasino.stutter.tokenizer.tableParagraph
+import org.tomasino.stutter.tokenizer.withoutStills
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -298,5 +302,86 @@ class EpubParserTest {
             },
         )
         assertEquals(EpubError.TooLarge, error(EpubLimits(maxFileBytes = 10)) { chapter("a", body) })
+    }
+
+    private fun jpeg(id: Byte) = JPEG + id
+
+    private fun bookWithImages(limits: EpubLimits = EpubLimits(), configure: EpubBuilder.() -> Unit): EpubBook {
+        val file = EpubBuilder().apply(configure).build(folder.newFile())
+        // The last byte is what the scaled picture keeps, and 9 stands for one that is too small.
+        val parser = EpubParser(limits) { bytes -> byteArrayOf(bytes.last()).takeIf { bytes.last() != 9.toByte() } }
+        return (parser.parse(file) as EpubResult.Success).book
+    }
+
+    @Test
+    fun picturesStandWhereTheTextHasThem() {
+        val content: EpubBuilder.() -> Unit = {
+            file("img/one.jpg", jpeg(1))
+            file("img/two.jpg", jpeg(2))
+            file("img/plate.jpg", jpeg(3))
+            file("img/end.jpg", jpeg(4))
+            chapter("a", "<p>First.</p><div><img src=\"img/one.jpg\" alt=\"A house\"/></div><p>Second <img src=\"img/two.jpg\"/> half.</p>")
+            chapter("plate", "<svg><image xlink:href=\"img/plate.jpg\"/></svg>")
+            chapter("b", "<p>Third.</p><img src=\"img/end.jpg\"/>")
+            ncx("One" to "a.xhtml", "Plate" to "plate.xhtml", "Two" to "b.xhtml")
+        }
+        val book = bookWithImages(configure = content)
+        val plain = book(content)
+
+        assertEquals(listOf<Byte>(1, 2, 3, 4), book.images.map { it.single() })
+        assertEquals("First.\n\n${imageParagraph(0)}\n\n${imageParagraph(1)}\n\nSecond half.", book.chapters[0].text)
+        assertEquals("${imageParagraph(2)}\n\nThird.\n\n${imageParagraph(3)}", book.chapters[1].text)
+        // Pictures never change which chapters there are, or stored positions would be wrong.
+        assertEquals(plain.chapters.map { it.title to it.text }, book.chapters.map { it.title to withoutStills(it.text) })
+    }
+
+    @Test
+    fun leavesOutPicturesThatAreNotWorthAStop() {
+        val book = bookWithImages(EpubLimits(maxTotalImageBytes = 1)) {
+            file("cover.jpg", jpeg(1))
+            item("cover-image", "cover.jpg", "image/jpeg", "properties=\"cover-image\"")
+            file("tiny.jpg", jpeg(9))
+            file("rule.jpg", jpeg(5))
+            file("broken.jpg", "not a picture")
+            file("good.jpg", jpeg(6))
+            file("over-limit.jpg", jpeg(7))
+            val rule = "<img src=\"rule.jpg\"/>"
+            chapter(
+                "a",
+                "<img src=\"cover.jpg\"/><img src=\"tiny.jpg\"/><img src=\"broken.jpg\"/><img src=\"missing.jpg\"/>" +
+                    "<p>Text.</p>$rule<p>Text.</p>$rule<p>Text.</p>$rule<img src=\"good.jpg\"/><img src=\"over-limit.jpg\"/><p>End.</p>",
+            )
+        }
+
+        assertEquals(listOf<Byte>(6), book.images.map { it.single() })
+        assertEquals("Text.\n\nText.\n\nText.\n\n${imageParagraph(0)}\n\nEnd.", book.chapters.single().text)
+    }
+
+    @Test
+    fun codeAndDataTablesBecomeBlocksButLayoutTablesAreRead() {
+        val long = "word ".repeat(60).trim()
+        val content: EpubBuilder.() -> Unit = {
+            chapter(
+                "a",
+                "<p>Intro.</p><pre>a = 1\nb = 2</pre><p>Then.</p>" +
+                    "<table><caption>Ages</caption><tr><th>Name</th><th>Age</th></tr><tr><td><p>Ann</p></td><td>41</td></tr></table>" +
+                    "<table><tr><td>$long</td><td>Side</td></tr><tr><td>Low</td><td>er</td></tr></table>" +
+                    "<table role=\"presentation\"><tr><td>L</td><td>R</td></tr><tr><td>l</td><td>r</td></tr></table>",
+            )
+        }
+        val text = book(content).chapters.single().text
+
+        val expected = listOf(
+            "Intro.",
+            codeParagraph("a = 1\nb = 2"),
+            "Then.",
+            "Ages",
+            tableParagraph(listOf(listOf("Name", "Age"), listOf("Ann", "41"))),
+            "$long Side",
+            "Low er",
+            "L R",
+            "l r",
+        )
+        assertEquals(expected.joinToString("\n\n"), text)
     }
 }

@@ -20,7 +20,7 @@ Input
 Each component is isolated and testable.
 
 - Tokenization and scheduling are independent of the UI.
-- Rendering never influences timing.
+- Word deadlines come from the monotonic clock. Rendering reports when a word is drawn, and only a stall moves later deadlines.
 - Settings and the library are the only persisted state. Incognito mode writes neither content nor positions.
 
 ## Settings
@@ -66,6 +66,20 @@ Use the Makefile wrappers (preferred) or Gradle tasks directly:
 Note: Instrumented tests currently require JDK 17 due to a UTP/Java 21
 compatibility issue. The `make connected` and `make screenshots` targets
 use `scripts/gradlew-java17.sh` to select a local JDK 17 if available.
+
+## Measuring playback
+
+The `perf` build type is release code with playback tracing. It installs beside the real app, with
+its own library and settings. The traces hold positions and times, never text.
+
+```
+./gradlew assemblePerf
+scripts/perf-run.sh app/build/outputs/apk/perf/app-perf.apk OUT_DIR 500 100      # try 100 words first
+scripts/perf-run.sh app/build/outputs/apk/perf/app-perf.apk OUT_DIR 500 1000 3   # three trials
+```
+
+Set `TRACE_PROCESSOR` to Perfetto's `trace_processor` to measure when words were presented. Without
+it, the report uses the time of drawing and says so.
 
 ## Distribution
 

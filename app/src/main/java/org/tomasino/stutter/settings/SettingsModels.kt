@@ -1,6 +1,33 @@
 package org.tomasino.stutter.settings
 
+import androidx.annotation.StringRes
+import org.tomasino.stutter.R
+
+/** Decides how long each word stays. Stored by name. */
+enum class ReadingMode {
+    /** Every kind of word has its own delay, which the user can set. */
+    Classic,
+
+    /** For racing through light fiction. The timing is fixed and only the speed can be set. */
+    Blaze,
+
+    /** For what should be remembered. Fixed timing too, with long rests and stops to look around. */
+    Learning,
+}
+
+@get:StringRes
+val ReadingMode.label: Int
+    get() = when (this) {
+        ReadingMode.Classic -> R.string.timing_classic
+        ReadingMode.Blaze -> R.string.timing_blaze
+        ReadingMode.Learning -> R.string.timing_learning
+    }
+
 data class PlaybackOptions(
+    /**
+     * In [ReadingMode.Classic], the speed before delays are added. In the other modes,
+     * about the speed at which a typical book is really read.
+     */
     val wpm: Int,
     val slowStartCount: Int,
     val paragraphDelay: Float,
@@ -10,6 +37,7 @@ data class PlaybackOptions(
     val longWordDelay: Float,
     val numericDelay: Float,
     val skipCount: Int,
+    val mode: ReadingMode = ReadingMode.Classic,
 ) {
     fun clamped(): PlaybackOptions {
         return copy(
@@ -44,6 +72,10 @@ data class PlaybackOptions(
         const val MAX_NUMERIC_DELAY = 10f
         const val MIN_SKIP_COUNT = 0
         const val MAX_SKIP_COUNT = 100
+
+        /** Speeds that readers of novels often report as comfortable start here. */
+        const val DEFAULT_BLAZE_WPM = 450
+        const val DEFAULT_LEARNING_WPM = 200
 
         val DEFAULT = PlaybackOptions(
             wpm = 400,

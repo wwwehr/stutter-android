@@ -1,5 +1,7 @@
 package org.tomasino.stutter.library
 
+import org.tomasino.stutter.tokenizer.codeParagraph
+import org.tomasino.stutter.tokenizer.imageParagraph
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -127,5 +129,70 @@ class FileLibraryRepositoryTest {
     fun rejectsIdsThatCouldEscapeTheLibrary() {
         val result = runCatching { runBlocking { repository().delete("../other") } }
         assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    private fun illustrated(second: String = "Second.") = DocumentContent(
+        id = "abc",
+        title = "Title abc",
+        author = null,
+        languageTag = "en",
+        kind = ItemKind.Epub,
+        chapters = listOf(
+            ChapterContent("One", imageParagraph(0) + "\n\nFirst ünïcode."),
+            ChapterContent(null, second),
+        ),
+        images = listOf(byteArrayOf(7, 8)),
+    )
+
+    @Test
+    fun picturesAreStoredWithTheBook() = runBlocking {
+        val repository = repository()
+        repository.add(illustrated())
+
+        assertArrayEquals(byteArrayOf(7, 8), repository.readImage("abc", 0))
+        assertNull(repository.readImage("abc", 1))
+    }
+
+    @Test
+    fun addingAnOlderBookAgainBringsItsPicturesAndKeepsProgress() = runBlocking {
+        val repository = repository()
+        repository.add(content())
+        repository.updatePosition("abc", ReadingPosition(1, 3), 0.6f)
+
+        val again = repository.add(illustrated())
+
+        assertEquals(ReadingPosition(1, 3), again.position)
+        assertArrayEquals(byteArrayOf(7, 8), repository.readImage("abc", 0))
+        assertEquals(imageParagraph(0) + "\n\nFirst ünïcode.", repository.readChapter("abc", 0))
+    }
+
+    @Test
+    fun aBookWithOtherWordsStaysAsItIs() = runBlocking {
+        val repository = repository()
+        repository.add(content())
+        repository.add(illustrated(second = "Other."))
+
+        assertNull(repository.readImage("abc", 0))
+        assertEquals("First ünïcode.", repository.readChapter("abc", 0))
+        assertEquals("Second.", repository.readChapter("abc", 1))
+    }
+
+    @Test
+    fun addingAnOlderBookAgainBringsItsCode() = runBlocking {
+        fun book(second: String) = DocumentContent(
+            id = "abc",
+            title = "T",
+            author = null,
+            languageTag = "en",
+            kind = ItemKind.Epub,
+            chapters = listOf(ChapterContent(null, "Text."), ChapterContent(null, second)),
+        )
+        val code = codeParagraph("a = 1\nb = 2")!!
+        val repository = repository()
+        repository.add(book("a = 1 b = 2"))
+        repository.updatePosition("abc", ReadingPosition(1, 2), 0.6f)
+
+        assertEquals(ReadingPosition(1, 2), repository.add(book(code)).position)
+        assertEquals(code, repository.readChapter("abc", 1))
     }
 }

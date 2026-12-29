@@ -32,7 +32,8 @@ class SettingsRepository(
     suspend fun setPlaybackOptions(options: PlaybackOptions) {
         val clamped = options.clamped()
         dataStore.edit { prefs ->
-            prefs[Keys.WPM] = clamped.wpm
+            prefs[Keys.READING_MODE] = clamped.mode.name
+            prefs[wpmKey(clamped.mode)] = clamped.wpm
             prefs[Keys.SLOW_START_COUNT] = clamped.slowStartCount
             prefs[Keys.PARAGRAPH_DELAY] = clamped.paragraphDelay
             prefs[Keys.SENTENCE_DELAY] = clamped.sentenceDelay
@@ -42,6 +43,11 @@ class SettingsRepository(
             prefs[Keys.NUMERIC_DELAY] = clamped.numericDelay
             prefs[Keys.SKIP_COUNT] = clamped.skipCount
         }
+    }
+
+    /** Each mode keeps its own speed. */
+    suspend fun setReadingMode(mode: ReadingMode) {
+        dataStore.edit { prefs -> prefs[Keys.READING_MODE] = mode.name }
     }
 
     suspend fun setTextHandlingOptions(options: TextHandlingOptions) {
@@ -157,9 +163,21 @@ class SettingsRepository(
         }
     }
 
+    private fun wpmKey(mode: ReadingMode) = when (mode) {
+        ReadingMode.Classic -> Keys.WPM
+        ReadingMode.Blaze -> Keys.BLAZE_WPM
+        ReadingMode.Learning -> Keys.LEARNING_WPM
+    }
+
     private fun Preferences.toStutterOptions(): StutterOptions {
+        val mode = ReadingMode.entries.firstOrNull { it.name == this[Keys.READING_MODE] } ?: ReadingMode.Classic
+        val defaultWpm = when (mode) {
+            ReadingMode.Classic -> PlaybackOptions.DEFAULT.wpm
+            ReadingMode.Blaze -> PlaybackOptions.DEFAULT_BLAZE_WPM
+            ReadingMode.Learning -> PlaybackOptions.DEFAULT_LEARNING_WPM
+        }
         val playback = PlaybackOptions(
-            wpm = this[Keys.WPM] ?: PlaybackOptions.DEFAULT.wpm,
+            wpm = this[wpmKey(mode)] ?: defaultWpm,
             slowStartCount = this[Keys.SLOW_START_COUNT] ?: PlaybackOptions.DEFAULT.slowStartCount,
             paragraphDelay = this[Keys.PARAGRAPH_DELAY] ?: PlaybackOptions.DEFAULT.paragraphDelay,
             sentenceDelay = this[Keys.SENTENCE_DELAY] ?: PlaybackOptions.DEFAULT.sentenceDelay,
@@ -168,6 +186,7 @@ class SettingsRepository(
             longWordDelay = this[Keys.LONG_WORD_DELAY] ?: PlaybackOptions.DEFAULT.longWordDelay,
             numericDelay = this[Keys.NUMERIC_DELAY] ?: PlaybackOptions.DEFAULT.numericDelay,
             skipCount = this[Keys.SKIP_COUNT] ?: PlaybackOptions.DEFAULT.skipCount,
+            mode = mode,
         ).clamped()
 
         val textHandling = TextHandlingOptions(
@@ -222,7 +241,10 @@ class SettingsRepository(
     }
 
     private object Keys {
+        val READING_MODE = stringPreferencesKey("reading_mode")
         val WPM = intPreferencesKey("wpm")
+        val BLAZE_WPM = intPreferencesKey("blaze_wpm")
+        val LEARNING_WPM = intPreferencesKey("learning_wpm")
         val SLOW_START_COUNT = intPreferencesKey("slow_start_count")
         val PARAGRAPH_DELAY = floatPreferencesKey("paragraph_delay")
         val SENTENCE_DELAY = floatPreferencesKey("sentence_delay")

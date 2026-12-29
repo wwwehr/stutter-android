@@ -177,4 +177,15 @@
     <string name="action_discard">বাতিল করুন</string>
     <string name="label_style">স্টাইল</string>
     <string name="style_classic">ক্লাসিক</string>
+    <string name="label_word_timing">শব্দের সময়</string>
+    <string name="timing_classic">ক্লাসিক</string>
+    <string name="timing_blaze">দ্রুত</string>
+    <string name="timing_blaze_note">হালকা গল্প দ্রুত পড়ার জন্য। গতির মধ্যে বিরতিও ধরা আছে, আর উদ্ধৃত কথা হালকা রঙে দেখানো হয়।</string>
+    <string name="action_previous_sentence">আগের বাক্য</string>
+    <string name="action_next_sentence">পরের বাক্য</string>
+    <string name="label_picture">ছবি</string>
+    <string name="picture_continue">চালিয়ে যেতে ট্যাপ করুন</string>
+    <string name="picture_failed">এই ছবিটি দেখানো যাচ্ছে না।</string>
+    <string name="timing_learning">শেখা</string>
+    <string name="timing_learning_note">যা মনে রাখতে চান তার জন্য। প্রতি বাক্যের পরে থামে, বিরতিতে অনুচ্ছেদ দেখায় এবং প্রতি অধ্যায়ের শেষে থেমে যায়।</string>
 </resources>

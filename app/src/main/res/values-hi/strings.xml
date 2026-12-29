@@ -177,4 +177,15 @@
     <string name="action_discard">छोड़ दें</string>
     <string name="label_style">शैली</string>
     <string name="style_classic">क्लासिक</string>
+    <string name="label_word_timing">शब्दों का समय</string>
+    <string name="timing_classic">क्लासिक</string>
+    <string name="timing_blaze">तेज़</string>
+    <string name="timing_blaze_note">हल्की कहानियाँ तेज़ी से पढ़ने के लिए। गति में विराम शामिल हैं और उद्धृत संवाद हल्के रंग में दिखते हैं।</string>
+    <string name="action_previous_sentence">पिछला वाक्य</string>
+    <string name="action_next_sentence">अगला वाक्य</string>
+    <string name="label_picture">चित्र</string>
+    <string name="picture_continue">जारी रखने के लिए टैप करें</string>
+    <string name="picture_failed">यह चित्र नहीं दिखाया जा सकता।</string>
+    <string name="timing_learning">सीखना</string>
+    <string name="timing_learning_note">जो याद रखना हो उसके लिए। हर वाक्य के बाद ठहरता है, रोकने पर अनुच्छेद दिखाता है और हर अध्याय के बाद रुक जाता है।</string>
 </resources>

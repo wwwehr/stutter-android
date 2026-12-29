@@ -105,8 +105,14 @@ Drift tests:
 - Over a simulated long run (for example 2 minutes), cumulative drift stays within defined tolerance (example 100 ms).
 
 Acceptance:
-- Scheduler behavior is deterministic under test.
-- No dependence on UI or frame timing.
+- Scheduler behavior is deterministic under test, with a fake frame clock and a fake screen.
+- Deadlines do not depend on the refresh rate.
+
+Frame and stall tests, at 60 and 90 Hz:
+- Every word is drawn, in order, also after stalls of 150, 250, and 500 ms.
+- The word after a stall stays for its time, less one refresh period at most.
+- Pace stays within 1% of the target at 450, 500, 600, and 625 WPM.
+- A chapter finishes only after its last word was drawn.
 
 ---
 
@@ -195,9 +201,11 @@ Must be verified manually before release:
 - Pause, resume, skip, restart work reliably.
 - The reader has no text input, while playing or paused.
 - While playing, the cover, titles, buttons, sliders, and progress line fade, and the text stays bright. They come back on pause. With the setting off, nothing fades.
-- In each of the five styles, open the reader, Open screen, chapter list, a dialog, and Settings. Text and buttons are easy to read, and the clock and battery are visible with the phone in light and in dark mode.
+- In each of the six styles, open the reader, Open screen, chapter list, a dialog, and Settings. Text and buttons are easy to read, and the clock and battery are visible with the phone in light and in dark mode.
+- In Ember, in a dark room: nothing white or blue appears on any screen, covers and pictures are dim and warm, and the red center letter stands out from the amber.
 - Color settings show only in Classic, and are the same after switching to another style and back.
 - Screen stays on during playback.
+- While playing with dimming on, the clock and battery are hidden and the word does not move. They come back on pause, and for a moment when swiping from the top. Check a phone with a camera cutout, upright and sideways.
 - Pasted text and articles are gone after a restart unless saved to the library.
 - Open an EPUB from the app, a file manager, and the share sheet.
 - Open a `.txt` and a `.md` file from the app, a file manager, and the share sheet. No Markdown symbols are shown, and headings are listed as chapters.
@@ -240,3 +248,23 @@ This test plan is complete when:
 - All required unit tests exist and pass.
 - Integration tests cover fetch, extract, tokenize, schedule.
 - Manual checklist passes on at least one physical device and one emulator.
+
+---
+
+## Blaze mode, pictures, and gestures (device)
+
+* Switch between Classic and Blaze on the reader and in settings. Each keeps its own speed.
+* In Blaze, quoted speech has a slight tint in every style, light and dark.
+* Open an illustrated EPUB. Playback stops at each picture, a tap continues, and the first word after it is not missed. Rotate the device while a picture is shown. The controls never flash bright around a picture. Back shrinks it, and dragging the position slider past pictures is not interrupted.
+* Pinch a large picture, move it with one finger, and pinch back. Lifting the fingers never continues playback, a tap does. Back undoes the zoom first.
+* Open the file of a book saved by an older version again. Its pictures appear, and position and bookmarks are unchanged.
+
+## Learning mode, code, and tables (device)
+
+* Pause in the middle of a paragraph. The paragraph appears with the current word marked and in view, also when it is longer than the area. A tap continues with that word.
+* The eye finds the word at once: a frame closes in on it and it pulses twice before the rest brightens. Check the first and last line of a long paragraph, light and dark, and with animations turned off in Android.
+* Swipe between sentences while paused. The mark follows, with the same movement.
+* Open a Markdown file with code and a table. Playback stops at each, wide ones scroll sideways, and a tap continues.
+* Playback stops at the end of a chapter even with "Auto-continue chapters" on.
+* In the reading area: tap, swipe left and right, swipe up and down. The system back gesture still works at the edges.
+* With TalkBack, the reading area offers play or pause and both sentence actions.

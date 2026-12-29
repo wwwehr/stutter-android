@@ -177,4 +177,15 @@
     <string name="action_discard">Abandonner</string>
     <string name="label_style">Style</string>
     <string name="style_classic">Classique</string>
+    <string name="label_word_timing">Rythme des mots</string>
+    <string name="timing_classic">Classique</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Pour dévorer des romans légers. La vitesse comprend les pauses, et les paroles entre guillemets sont teintées.</string>
+    <string name="action_previous_sentence">Phrase précédente</string>
+    <string name="action_next_sentence">Phrase suivante</string>
+    <string name="label_picture">Image</string>
+    <string name="picture_continue">Touchez pour continuer</string>
+    <string name="picture_failed">Impossible d\'afficher cette image.</string>
+    <string name="timing_learning">Étude</string>
+    <string name="timing_learning_note">Pour ce que vous voulez retenir. Marque une pause après chaque phrase, affiche le paragraphe à l\'arrêt et s\'arrête après chaque chapitre.</string>
 </resources>

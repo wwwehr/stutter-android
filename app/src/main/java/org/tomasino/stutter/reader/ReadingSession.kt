@@ -2,26 +2,28 @@ package org.tomasino.stutter.reader
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.tomasino.stutter.hyphenation.Hyphenator
 import org.tomasino.stutter.library.ChapterInfo
 import org.tomasino.stutter.library.ReadingPosition
+import org.tomasino.stutter.perf.PlaybackTrace
 import org.tomasino.stutter.scheduler.Scheduler
 import org.tomasino.stutter.scheduler.SchedulerState
 import org.tomasino.stutter.settings.PlaybackOptions
 import org.tomasino.stutter.tokenizer.Token
 import org.tomasino.stutter.tokenizer.Tokenizer
 import org.tomasino.stutter.tokenizer.buildTokensForText
+import org.tomasino.stutter.tokenizer.nextSentence
+import org.tomasino.stutter.tokenizer.previousSentence
 import org.tomasino.stutter.tokenizer.tokenIndexForWord
 import java.io.IOException
 
@@ -35,6 +37,8 @@ class OpenDocument(
     val itemId: String? = null,
     /** Encoded image bytes. */
     val cover: ByteArray? = null,
+    /** Encoded bytes of a picture that the text refers to, or null when it cannot be read. */
+    val readImage: suspend (Int) -> ByteArray? = { null },
     val readChapter: suspend (Int) -> String,
 )
 
@@ -52,6 +56,8 @@ data class SessionState(
     val chapterIndex: Int = 0,
     val tokens: List<Token> = emptyList(),
     val tokenIndex: Int = 0,
+    /** To be passed to [ReadingSession.onDrawn] once the word at [tokenIndex] is on screen. */
+    val presentation: Long = 0,
     /** True while words are shown and also while the next chapter is about to start by itself. */
     val isPlaying: Boolean = false,
     val isLoading: Boolean = false,
@@ -68,17 +74,10 @@ class ReadingSession(
     private val scheduler: Scheduler,
     private val tokenizer: Tokenizer,
     private val hyphenator: Hyphenator,
-    private val tokenizeDispatcher: CoroutineDispatcher,
+    tokenizeDispatcher: CoroutineDispatcher,
     private val onPosition: (OpenDocument, ReadingPosition, Float) -> Unit,
     private val onReadError: () -> Unit,
 ) {
-    private data class ChapterKey(
-        val document: OpenDocument,
-        val chapterIndex: Int,
-        val maxWordLength: Int,
-        val languageTag: String?,
-    )
-
     private val mutableState = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
@@ -89,8 +88,7 @@ class ReadingSession(
     private var loadJob: Job? = null
     private var advanceJob: Job? = null
     private var saveJob: Job? = null
-    private var prefetched: Pair<ChapterKey, Deferred<List<Token>?>>? = null
-
+    private val chapters = ChapterLoader(scope, tokenizeDispatcher, ::tokenize)
     private var countJob: Job? = null
 
     /** What the counts belong to, for any chapter index. */
@@ -107,7 +105,11 @@ class ReadingSession(
             scheduler.events.collect { event ->
                 // Events of the previous chapter may still be buffered when a new one is loaded.
                 mutableState.update {
-                    if (it.tokens.getOrNull(event.index) === event.token) it.copy(tokenIndex = event.index) else it
+                    if (it.tokens.getOrNull(event.index) === event.token) {
+                        it.copy(tokenIndex = event.index, presentation = event.presentation)
+                    } else {
+                        it
+                    }
                 }
             }
         }
@@ -128,12 +130,13 @@ class ReadingSession(
         }
     }
 
+    fun onDrawn(presentation: Long, timeNanos: Long) = scheduler.onDrawn(presentation, timeNanos)
+
     fun open(document: OpenDocument, position: ReadingPosition, options: SessionOptions) {
         save()
         this.options = options
-        prefetched?.second?.cancel()
-        prefetched = null
         stopCounting()
+        chapters.clear()
         mutableState.value = SessionState(document = document)
         load(position, play = false)
     }
@@ -144,6 +147,7 @@ class ReadingSession(
         if (old == null || state.value.document == null) return
         if (old.playback != newOptions.playback) scheduler.updateOptions(newOptions.playback)
         if (old.maxWordLength != newOptions.maxWordLength || old.languageTag != newOptions.languageTag) {
+            stopCounting()
             load(currentPosition(), play = false)
         } else if (!state.value.isLoading) {
             updateWordCounts()
@@ -188,6 +192,11 @@ class ReadingSession(
     fun skipForward() = navigate { scheduler.skipForward() }
 
     fun skipBack() = navigate { scheduler.skipBack() }
+
+    /** Back to the start of the sentence, or to the one before when it has just started. */
+    fun previousSentence() = state.value.run { seekToToken(previousSentence(tokens, tokenIndex)) }
+
+    fun nextSentence() = state.value.run { seekToToken(nextSentence(tokens, tokenIndex)) }
 
     fun seekToToken(index: Int) = navigate {
         scheduler.seekTo(index)
@@ -258,7 +267,7 @@ class ReadingSession(
 
         loadJob = scope.launch {
             val key = document.key(chapterIndex, sessionOptions)
-            val tokens = tokensFor(key)
+            val tokens = chapters.load(key)
             if (tokens == null) onReadError()
             val loaded = tokens.orEmpty()
             val tokenIndex = tokenIndexForWord(loaded, position.wordIndex)
@@ -271,6 +280,7 @@ class ReadingSession(
                     isLoading = false,
                 )
             }
+            PlaybackTrace.chapter = chapterIndex
             val playback = (options ?: sessionOptions).playback
             if (tokenIndex > 0) {
                 scheduler.load(loaded, playback)
@@ -278,19 +288,20 @@ class ReadingSession(
             } else {
                 loadTokensIntoScheduler(scheduler, loaded, playback)
             }
-            if (loaded.isEmpty()) pendingPlay = false
+            // A picture waits for the user, also when it starts the chapter.
+            if (loaded.isEmpty() || loaded[tokenIndex].still != null) pendingPlay = false
             if (pendingPlay) scheduler.play()
             publishPlaying()
             save()
             if (chapterIndex < document.chapters.lastIndex) {
-                prefetch(document.key(chapterIndex + 1, sessionOptions))
+                chapters.prefetch(document.key(chapterIndex + 1, sessionOptions))
             }
             updateWordCounts()
         }
     }
 
     /**
-     * The scheduler finishes the moment the last word appears, so that word needs time on screen
+     * The scheduler finishes the moment the last word is drawn, so that word needs time on screen
      * before the next chapter replaces it.
      */
     private fun advanceAfterHold() {
@@ -317,22 +328,10 @@ class ReadingSession(
     private fun OpenDocument.key(chapterIndex: Int, options: SessionOptions) =
         ChapterKey(this, chapterIndex, options.maxWordLength, options.languageTag)
 
-    private fun prefetch(key: ChapterKey) {
-        if (prefetched?.first == key) return
-        prefetched?.second?.cancel()
-        prefetched = key to tokenizeAsync(key)
-    }
-
-    private suspend fun tokensFor(key: ChapterKey): List<Token>? {
-        val ready = prefetched?.takeIf { it.first == key }?.second
-        return (ready ?: tokenizeAsync(key)).await()
-    }
-
-    private fun tokenizeAsync(key: ChapterKey): Deferred<List<Token>?> =
-        scope.async(tokenizeDispatcher) { tokenize(key) }
-
     /** Null when the chapter cannot be read. */
     private suspend fun tokenize(key: ChapterKey): List<Token>? {
+        PlaybackTrace.count(PlaybackTrace.Counter.Tokenized)
+        val context = currentCoroutineContext()
         return try {
             buildTokensForText(
                 text = key.document.readChapter(key.chapterIndex),
@@ -340,6 +339,7 @@ class ReadingSession(
                 maxWordLength = key.maxWordLength,
                 tokenizer = tokenizer,
                 hyphenator = hyphenator,
+                beforeParagraph = { context.ensureActive() },
             )
         } catch (_: IOException) {
             null
@@ -362,9 +362,7 @@ class ReadingSession(
         val chapterIndex = state.value.chapterIndex
         countJob = scope.launch {
             for (index in (chapterIndex + 1..document.chapters.lastIndex) + (0..chapterIndex)) {
-                val timing = withContext(tokenizeDispatcher) {
-                    ChapterTiming(tokenize(key.copy(chapterIndex = index)).orEmpty())
-                }
+                val timing = chapters.count(key.copy(chapterIndex = index))
                 mutableState.update { it.copy(chapterTimings = it.chapterTimings + (index to timing)) }
             }
         }

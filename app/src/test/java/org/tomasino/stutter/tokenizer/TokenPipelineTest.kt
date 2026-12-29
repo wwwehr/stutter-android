@@ -4,7 +4,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -12,7 +11,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.tomasino.stutter.hyphenation.PatternHyphenator
-import org.tomasino.stutter.scheduler.MonotonicClock
+import org.tomasino.stutter.scheduler.FakeFrameClock
+import org.tomasino.stutter.scheduler.FakeScreen
 import org.tomasino.stutter.scheduler.ScheduledToken
 import org.tomasino.stutter.scheduler.SchedulerImpl
 import org.tomasino.stutter.settings.PlaybackOptions
@@ -31,7 +31,9 @@ class TokenPipelineTest {
 
         assertEquals(listOf("Status", "message"), tokens.map { it.text })
 
-        val scheduler = SchedulerImpl(this, TestMonotonicClock(testScheduler))
+        val clock = FakeFrameClock(testScheduler)
+        val scheduler = SchedulerImpl(backgroundScope, clock)
+        FakeScreen(backgroundScope, testScheduler, scheduler, clock)
         scheduler.load(tokens, baseOptions())
 
         val events = mutableListOf<ScheduledToken>()
@@ -42,7 +44,7 @@ class TokenPipelineTest {
         runCurrent()
         job.join()
 
-        assertEquals(listOf(0L, 1000L), events.map { it.targetTimeMs })
+        assertEquals(listOf(0L, 1000L), events.map { it.targetTimeNanos / 1_000_000L })
     }
 
     @Test
@@ -114,11 +116,4 @@ class TokenPipelineTest {
             numericDelay = 1f,
         )
     }
-}
-
-@OptIn(ExperimentalCoroutinesApi::class)
-private class TestMonotonicClock(
-    private val scheduler: TestCoroutineScheduler,
-) : MonotonicClock {
-    override fun nowMs(): Long = scheduler.currentTime
 }

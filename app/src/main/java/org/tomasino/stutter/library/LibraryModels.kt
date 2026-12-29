@@ -34,6 +34,8 @@ class DocumentContent(
     val sourceId: String? = null,
     /** Who provided it, for example "Project Gutenberg" or the name of a feed. */
     val origin: String? = null,
+    /** Encoded pictures that the chapters refer to by index. */
+    val images: List<ByteArray> = emptyList(),
 )
 
 data class LibraryItem(

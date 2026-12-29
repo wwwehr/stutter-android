@@ -1,16 +1,20 @@
 package org.tomasino.stutter.reader
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.Build
 import android.text.TextUtils
-import android.util.Log
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import org.tomasino.stutter.R
+import org.tomasino.stutter.perf.PlaybackTrace
+import org.tomasino.stutter.reader.WidthCache.Role
 import org.tomasino.stutter.settings.AppearanceOptions
 import java.util.Locale
 import kotlin.math.max
@@ -25,23 +29,52 @@ class ReaderView @JvmOverloads constructor(
     private val rightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val flankerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    private val widthCache = mutableMapOf<String, Float>()
+    private val widthCache = WidthCache()
     private val layoutCalculator = WordLayoutCalculator()
 
     private var appearance = AppearanceOptions.DEFAULT
+    private var density = 0
+    private var fontScale = 0f
     private var currentText: String = ""
+    private var parts = WordParts("", "", "")
+    private var tokenIndex = 0
     private var nextText: String? = null
     private var showFlankers: Boolean = false
+    private var isSpeech: Boolean = false
     private var isRtl: Boolean = false
+    private var isLanguageSet = false
+    private var languageTag: String? = null
+
+    /** For tests. */
+    internal var appearanceChanges = 0
+        private set
+    internal val widthCacheClears: Int get() = widthCache.clears
+    internal val widthCacheSize: Int get() = widthCache.size
 
     init {
+        // For devices where every view votes for the refresh rate. Counts only when it is drawn.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            requestedFrameRate = REQUESTED_FRAME_RATE_CATEGORY_HIGH
+        }
         applyAppearance(appearance)
     }
 
     fun setAppearance(options: AppearanceOptions) {
+        if (options == appearance) return
         appearance = options
-        applyAppearance(options)
+        refreshAppearance()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        val current = resources.configuration
+        if (current.densityDpi != density || current.fontScale != fontScale) refreshAppearance()
+    }
+
+    private fun refreshAppearance() {
+        applyAppearance(appearance)
         widthCache.clear()
+        PlaybackTrace.count(PlaybackTrace.Counter.WidthClear)
         invalidate()
     }
 
@@ -57,18 +90,72 @@ class ReaderView @JvmOverloads constructor(
 
     private var centerY: Float? = null
 
+    /** An invisible word still counts as drawn, so that playback can go on from it. */
+    var isWordVisible = true
+        set(value) {
+            if (value == field) return
+            field = value
+            invalidate()
+        }
+
     fun setShowFlankers(show: Boolean) {
+        if (show == showFlankers) return
         showFlankers = show
         invalidate()
     }
 
-    fun setWord(current: String, next: String?) {
-        currentText = current
+    /**
+     * Called once for every presentation, after the frame that drew it, with the time of drawing.
+     * Never called while drawing, so that it may do more work.
+     */
+    var onWordDrawn: ((presentation: Long, timeNanos: Long) -> Unit)? = null
+
+    private var presentation = 0L
+    private var drawnPresentation = 0L
+    private var drawnAt = 0L
+    private val reportDrawn = Runnable { onWordDrawn?.invoke(drawnPresentation, drawnAt) }
+
+    /**
+     * A new [presentation] is drawn and reported even when the text stays the same. [tokenIndex] is
+     * the position of the word in its chapter. [isSpeech] tints the word.
+     */
+    fun setWord(current: String, next: String?, tokenIndex: Int = 0, presentation: Long = 0, isSpeech: Boolean = false) {
+        val isSameText = current == currentText
+        val isSamePresentation = presentation == this.presentation && tokenIndex == this.tokenIndex
+        if (isSameText && next == nextText && isSamePresentation && isSpeech == this.isSpeech) return
+        this.presentation = presentation
+        this.tokenIndex = tokenIndex
+        this.isSpeech = isSpeech
+        if (!isSameText) {
+            currentText = current
+            parts = layoutCalculator.split(current)
+        }
         nextText = next
         invalidate()
+        reportIfWithoutArea()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        reportIfWithoutArea()
+    }
+
+    /** A view without room is never drawn, and playback would wait for it forever. */
+    private fun reportIfWithoutArea() {
+        if (isLaidOut && (width == 0 || height == 0)) postOnAnimation { markDrawn() }
+    }
+
+    private fun markDrawn() {
+        if (presentation == drawnPresentation) return
+        drawnPresentation = presentation
+        drawnAt = System.nanoTime()
+        post(reportDrawn)
     }
 
     fun setLanguageTag(languageTag: String?) {
+        if (isLanguageSet && languageTag == this.languageTag) return
+        isLanguageSet = true
+        this.languageTag = languageTag
         isRtl = resolveIsRtl(languageTag)
         invalidate()
     }
@@ -76,8 +163,14 @@ class ReaderView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (currentText.isEmpty()) return
+        if (PlaybackTrace.ENABLED) PlaybackTrace.refreshRate(display?.refreshRate ?: 0f)
+        PlaybackTrace.beginDraw(tokenIndex)
+        if (isWordVisible) drawWord(canvas)
+        PlaybackTrace.endDraw()
+        markDrawn()
+    }
 
-        val parts = layoutCalculator.split(currentText)
+    private fun drawWord(canvas: Canvas) {
         val leftText = if (isRtl) parts.right else parts.left
         val rightText = if (isRtl) parts.left else parts.right
         val leftPaintUsed = if (isRtl) rightPaint else leftPaint
@@ -93,9 +186,12 @@ class ReaderView @JvmOverloads constructor(
         val baselineRight = baselineCenter + baselineDelta(centerPaint, rightPaintUsed)
         val baselineFlanker = baselineCenter + baselineDelta(centerPaint, flankerPaint)
 
-        val leftWidth = measureText(leftPaintUsed, leftText)
-        val centerWidth = measureText(centerPaint, parts.center)
-        val rightWidth = measureText(rightPaintUsed, rightText)
+        val leftWidth = measureText(Role.Side, leftPaintUsed, leftText)
+        val centerWidth = measureText(Role.Center, centerPaint, parts.center)
+        val rightWidth = measureText(Role.Side, rightPaintUsed, rightText)
+
+        leftPaint.color = if (isSpeech) speechColor(appearance.leftColor) else appearance.leftColor
+        rightPaint.color = if (isSpeech) speechColor(appearance.remainderColor) else appearance.remainderColor
 
         val leftStart = centerX - leftWidth - centerWidth / 2f
         canvas.drawText(leftText, leftStart, baselineLeft, leftPaintUsed)
@@ -104,7 +200,7 @@ class ReaderView @JvmOverloads constructor(
 
         if (showFlankers && !nextText.isNullOrEmpty()) {
             val flankerText = nextText ?: ""
-            val flankerWidth = measureText(flankerPaint, flankerText)
+            val flankerWidth = measureText(Role.Side, flankerPaint, flankerText)
             val gapPx = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
                 12f,
@@ -122,7 +218,14 @@ class ReaderView @JvmOverloads constructor(
         }
     }
 
+    /** Between the color of the text and that of the focus letter, so that it fits every style. */
+    private fun speechColor(color: Int) = ColorUtils.blendARGB(color, appearance.centerColor, SPEECH_TINT)
+
     private fun applyAppearance(options: AppearanceOptions) {
+        PlaybackTrace.count(PlaybackTrace.Counter.AppearanceApplied)
+        appearanceChanges++
+        density = resources.configuration.densityDpi
+        fontScale = resources.configuration.fontScale
         val baseSizePx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
             options.baseTextSizeSp,
@@ -133,15 +236,10 @@ class ReaderView @JvmOverloads constructor(
         rightPaint.textSize = baseSizePx
         flankerPaint.textSize = baseSizePx
 
-        leftPaint.color = options.leftColor
         centerPaint.color = options.centerColor
-        rightPaint.color = options.remainderColor
         flankerPaint.color = options.flankerColor
 
         val typeface = resolveTypeface(options.fontFamilyName)
-        if (options.fontFamilyName != null) {
-            Log.d("ReaderView", "Font '${options.fontFamilyName}' resolved=${typeface != null}")
-        }
         leftPaint.typeface = typeface
         rightPaint.typeface = typeface
         flankerPaint.typeface = typeface
@@ -161,10 +259,14 @@ class ReaderView @JvmOverloads constructor(
         setBackgroundColor(options.backgroundColor)
     }
 
-    private fun measureText(paint: Paint, text: String): Float {
+    private fun measureText(role: Role, paint: Paint, text: String): Float {
         if (text.isEmpty()) return 0f
-        val key = "${paint.textSize}:${paint.typeface?.style}:${paint.color}:${paint.letterSpacing}:$text"
-        return widthCache.getOrPut(key) { paint.measureText(text) }
+        widthCache[role, text]?.let {
+            PlaybackTrace.count(PlaybackTrace.Counter.WidthHit)
+            return it
+        }
+        PlaybackTrace.count(PlaybackTrace.Counter.WidthMiss)
+        return paint.measureText(text).also { widthCache[role, text] = it }
     }
 
     private fun resolveTypeface(name: String?): Typeface? {
@@ -253,5 +355,9 @@ class ReaderView @JvmOverloads constructor(
             ?.let { Locale.forLanguageTag(it) }
             ?: Locale.getDefault()
         return TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
+    }
+
+    private companion object {
+        const val SPEECH_TINT = 0.3f
     }
 }

@@ -177,4 +177,15 @@
     <string name="action_discard">Descartar</string>
     <string name="label_style">Estilo</string>
     <string name="style_classic">Clássico</string>
+    <string name="label_word_timing">Ritmo das palavras</string>
+    <string name="timing_classic">Clássico</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Para devorar ficção leve. A velocidade inclui as pausas, e as falas entre aspas são coloridas.</string>
+    <string name="action_previous_sentence">Frase anterior</string>
+    <string name="action_next_sentence">Próxima frase</string>
+    <string name="label_picture">Imagem</string>
+    <string name="picture_continue">Toque para continuar</string>
+    <string name="picture_failed">Não é possível mostrar esta imagem.</string>
+    <string name="timing_learning">Estudo</string>
+    <string name="timing_learning_note">Para o que você quer lembrar. Faz uma pausa após cada frase, mostra o parágrafo ao pausar e para depois de cada capítulo.</string>
 </resources>

@@ -30,7 +30,7 @@ Explicitly forbidden:
 * Browser cookie sharing
 * Background services unrelated to reading
 * Storing pasted text or fetched articles without an explicit user action
-* Timing tied to UI frame callbacks
+* Deriving word deadlines from UI frame callbacks. Deadlines come from the monotonic clock; a frame only decides when a word that is due is shown.
 
 ---
 
@@ -73,7 +73,8 @@ This limitation is intentional.
 * The file name decides the format, then the declared type. Anything that is not text is read as an EPUB.
 * Text files may be up to 5 MB, in UTF-8, UTF-16 with a byte order mark, or Windows-1252.
 * Markdown is read without its symbols. The highest heading level used more than once starts the chapters. The title is the front matter title, the only top heading, or the file name.
-* In library mode the file is added to the library. Adding it again keeps its position and bookmarks.
+* In library mode the file is added to the library. Adding it again keeps its position and bookmarks, and brings pictures, code and tables that an older version left out or flattened.
+* Pictures inside an EPUB are kept, except the cover, those smaller than 120 pixels, and those used more than twice, which are ornaments. Broken pictures never fail the import.
 
 ### 2.6 Library mode and incognito mode
 
@@ -104,9 +105,14 @@ This limitation is intentional.
 * The tabs are Saved, Free books, and Articles. Incognito mode hides Saved, the save buttons, the marks on saved content, and the user's own feeds.
 * Saved items can be searched, filtered by kind, and grouped by recent, title, author, source, progress, or language. The filter and grouping are kept across restarts; the search is not. Every removal asks for confirmation.
 * Each article list has Save all, which saves the unsaved articles one after another.
+* In the reading area, a tap plays or pauses, a swipe along the text goes one sentence back or forward, and a swipe up or down changes the speed.
+* A picture is shown where the text has it. It grows from the middle over the whole, darkened page, and playback waits there for a tap. Back shrinks it into the reading area. Two fingers zoom up to six times, one finger moves a zoomed picture, and then Back first undoes the zoom.
+* Code and tables are shown the same way, in every mode. They scroll when they do not fit, and do not zoom.
+* In Learning, pausing shows the paragraph with the current word marked instead of the word alone. Its line appears where the word was, a frame closes in on the word, the word pulses twice, and then the dimmed text around it brightens. Playback also stops at the end of every chapter whatever the setting says.
 * The reader has no text input. Text and web addresses are pasted on the browse screen.
 * While reading, everything except the text fades: cover, titles, buttons, sliders, and the progress line. It comes back on pause. A setting turns this off.
 * A style covers every screen: page, title bar, buttons, reading area, lists, and dialogs. Styles contain no logos, characters, or artwork from any console or game.
+* Ember is for reading at night: a black page, dim amber text, a red center letter, and almost no blue. Covers and pictures are dimmed and warm too. It is a choice for comfort and makes no claim about sleep.
 * While reading, the page behind the reading area also darkens, and the reading area stays bright.
 * Opening anything returns to the reader, paused at the first word or the saved position.
 * Chapter controls appear only for documents with more than one chapter. Skipping chapters keeps the play state.
@@ -217,6 +223,10 @@ Output tokens must include:
 
 * Original text
 * Flags for sentence ending, punctuation, numeric, short word, long word
+* Cues for Blaze timing: the rest after the word, quoted speech, a change of speaker, a new name
+
+Pictures are tokens without text. They share the word index of the word after them.
+Code of more than one line and tables with data are also single tokens without text, but their words still count, so that stored positions stay valid. Tables that only arrange a page (one column, long cells, nested tables, `role="presentation"`) are read as text.
 
 ---
 
@@ -256,8 +266,18 @@ Requirements:
 * Precomputes target timestamps.
 * Corrects for drift.
 * Supports pause, resume, skip, restart.
+* Shows a due word on the frame nearest its deadline, and at most one word per frame.
+* Pauses at every picture, block of code and table until resumed.
+* In Learning, a word that was paused gets its whole time again.
+* Never shows a word before the previous one was reported as drawn, so that no word is lost.
+* After a stall, moves the later deadlines back. The word that appears late keeps its time, give or
+  take one frame. Words are never skipped or shortened to catch up.
+* A word drawn less than two refresh periods late is not a stall and moves nothing.
+* While words are shown, the app asks for the highest refresh rate of the current resolution. Android
+  and the user's settings have the last word, and playback is correct at any rate.
 
-Scheduler must be UI agnostic.
+Scheduler must be UI agnostic. It knows frames and draw reports only through interfaces without
+Android types.
 
 ---
 
@@ -278,7 +298,7 @@ Requirements:
   * Remainder
   * Optional flanker
 * Cache text measurements.
-* Never control timing.
+* Report each word once it is drawn. Never control timing otherwise.
 
 ---
 
@@ -293,7 +313,7 @@ Requirements:
 * Tokenize one chapter at a time, off the main thread.
 * Positions are a chapter index and a word index counted before hyphenation, so that they survive
   changes to `maxWordLength`.
-* The last word of a chapter stays visible for one second before the next chapter starts.
+* The last word of a chapter stays visible for one second after it is drawn, before the next chapter starts.
 * Playback pauses when the app goes to the background.
 * Time left uses the same word delays as the scheduler. Words are counted in the background after a
   document is opened, and the counts are kept only in memory. A change of speed does not recount.
@@ -309,7 +329,8 @@ Settings are stored via DataStore, the library as files in app-private storage.
 
 Defaults and clamps are mandatory.
 
-* `wpm`: Int, default 400, clamp 100..1200
+* `mode`: `Classic`, `Blaze` or `Learning`, default `Classic`
+* `wpm`: Int, default 400, clamp 100..1200. Each mode stores its own.
 * `slowStartCount`: Int, default 5, clamp 1..10
 * `paragraphDelay`: Float, default 1.8, clamp 1..10
 * `sentenceDelay`: Float, default 2.5, clamp 1..10
@@ -317,7 +338,11 @@ Defaults and clamps are mandatory.
 * `shortWordDelay`: Float, default 1.3, clamp 1..10
 * `longWordDelay`: Float, default 1.4, clamp 1..10
 * `numericDelay`: Float, default 1.8, clamp 1..10
-* `skipCount`: Int, default 10, clamp 0..100
+* `skipCount`: Int, default 10, clamp 0..100. Counts from the word on screen, playing or paused.
+
+The delays and the slow start apply to Classic. Blaze and Learning have fixed timing: reasons to stay longer are
+added up instead of multiplied, in units of the word time, and short words get nothing extra. Their
+`wpm` is the speed at which a typical novel (Blaze) or non-fiction book (Learning) is read, pauses included.
 
 ### 5.2 TextHandlingOptions
 
@@ -340,7 +365,7 @@ Purely visual, no effect on timing.
 * Letter spacing
 * Padding
 * Optional bold center letter
-* Style of the whole app: Touch Grid (default), Touch Grid Night, Wave, Toy Box, or Classic. The colors above apply only to Classic; the other styles bring their own.
+* Style of the whole app: Touch Grid (default), Touch Grid Night, Ember, Wave, Toy Box, or Classic. The colors above apply only to Classic; the other styles bring their own.
 
 ### 5.5 ReadingOptions
 
@@ -357,8 +382,10 @@ Purely visual, no effect on timing.
 * Scheduler timing must be based on a monotonic clock.
 * Drift over long sessions must be corrected.
 * Pause and resume must not change word order or timing multipliers.
-* Paragraph delay is multiplicative and stacks with sentence/punctuation/word timing multipliers.
-* UI rendering must not influence scheduling.
+* In Classic timing, paragraph delay is multiplicative and stacks with sentence/punctuation/word timing multipliers.
+* UI rendering must not influence word deadlines, except that a stall moves them back (4.6).
+* The base for word times, playback, and time left is one calculation, without rounding each word to
+  milliseconds or frames.
 
 ---
 

@@ -3,7 +3,8 @@ package org.tomasino.stutter.reader
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.tomasino.stutter.hyphenation.PatternHyphenator
-import org.tomasino.stutter.scheduler.wordDelayMs
+import org.tomasino.stutter.scheduler.NANOS_PER_MS
+import org.tomasino.stutter.scheduler.wordDelayNanos
 import org.tomasino.stutter.settings.PlaybackOptions
 import org.tomasino.stutter.tokenizer.IcuTokenizer
 import org.tomasino.stutter.tokenizer.Token
@@ -17,7 +18,7 @@ class TimeLeftTest {
         buildTokensForText(text, "en", 13, IcuTokenizer(), PatternHyphenator())
 
     private fun exactMs(tokens: List<Token>, options: PlaybackOptions) =
-        tokens.withIndex().sumOf { (index, token) -> wordDelayMs(token, options, index) }
+        tokens.withIndex().sumOf { (index, token) -> wordDelayNanos(token, options, index) } / NANOS_PER_MS
 
     @Test
     fun chapterDurationMatchesPlayback() {
@@ -36,8 +37,7 @@ class TimeLeftTest {
         val timing = ChapterTiming(tokens)
         val normal = timing.durationMs(PlaybackOptions.DEFAULT.copy(wpm = 300))
         val fast = timing.durationMs(PlaybackOptions.DEFAULT.copy(wpm = 600))
-        // Each word is cut to whole milliseconds.
-        assertEquals(normal / 2.0, fast.toDouble(), tokens.size.toDouble())
+        assertEquals(normal / 2.0, fast.toDouble(), 1.0)
     }
 
     @Test

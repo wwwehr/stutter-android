@@ -1,7 +1,9 @@
 package org.tomasino.stutter.reader
 
-import org.tomasino.stutter.scheduler.wordDelayMs
+import org.tomasino.stutter.scheduler.NANOS_PER_MS
+import org.tomasino.stutter.scheduler.wordDelayNanos
 import org.tomasino.stutter.settings.PlaybackOptions
+import org.tomasino.stutter.tokenizer.Still
 import org.tomasino.stutter.tokenizer.Token
 
 /**
@@ -16,20 +18,29 @@ class ChapterTiming(tokens: List<Token>) {
         .eachCount()
 
     fun durationMs(options: PlaybackOptions): Long {
-        val openingMs = opening.withIndex().sumOf { (index, kind) -> wordDelayMs(kind, options, index) }
-        return openingMs + counts.entries.sumOf { (kind, count) ->
-            wordDelayMs(kind, options, PlaybackOptions.MAX_SLOW_START) * count
+        val openingNanos = opening.withIndex().sumOf { (index, kind) -> wordDelayNanos(kind, options, index) }
+        val otherNanos = counts.entries.sumOf { (kind, count) ->
+            wordDelayNanos(kind, options, PlaybackOptions.MAX_SLOW_START) * count
         }
+        return (openingNanos + otherNanos) / NANOS_PER_MS
     }
 
-    private fun Token.kind() = copy(text = "", wordIndex = 0)
+    private fun Token.kind() = copy(
+        text = "",
+        wordIndex = 0,
+        cues = cues.copy(isSpeech = false),
+        hasAddedHyphen = false,
+        still = still?.let { Still.Picture(0) },
+    )
 }
 
 /** For each word, the time until the last word of the chapter appears. */
 internal fun remainingTimesMs(tokens: List<Token>, options: PlaybackOptions): LongArray {
     val remaining = LongArray(tokens.size)
+    var nanos = 0L
     for (index in tokens.lastIndex - 1 downTo 0) {
-        remaining[index] = remaining[index + 1] + wordDelayMs(tokens[index], options, index)
+        nanos += wordDelayNanos(tokens[index], options, index)
+        remaining[index] = nanos / NANOS_PER_MS
     }
     return remaining
 }

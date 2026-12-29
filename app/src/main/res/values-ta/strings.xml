@@ -177,4 +177,15 @@
     <string name="action_discard">நிராகரி</string>
     <string name="label_style">பாணி</string>
     <string name="style_classic">கிளாசிக்</string>
+    <string name="label_word_timing">சொல் நேரம்</string>
+    <string name="timing_classic">கிளாசிக்</string>
+    <string name="timing_blaze">வேகம்</string>
+    <string name="timing_blaze_note">எளிய கதைகளை வேகமாகப் படிக்க. வேகத்தில் இடைநிறுத்தங்களும் அடங்கும்; மேற்கோள் பேச்சு லேசான நிறத்தில் தோன்றும்.</string>
+    <string name="action_previous_sentence">முந்தைய வாக்கியம்</string>
+    <string name="action_next_sentence">அடுத்த வாக்கியம்</string>
+    <string name="label_picture">படம்</string>
+    <string name="picture_continue">தொடர தட்டவும்</string>
+    <string name="picture_failed">இந்தப் படத்தைக் காட்ட முடியவில்லை.</string>
+    <string name="timing_learning">கற்றல்</string>
+    <string name="timing_learning_note">நினைவில் வைக்க வேண்டியவற்றுக்கு. ஒவ்வொரு வாக்கியத்துக்குப் பின்னும் சற்று நிற்கும், இடைநிறுத்தும்போது பத்தியைக் காட்டும், ஒவ்வொரு அத்தியாயத்துக்குப் பின்னும் நிற்கும்.</string>
 </resources>

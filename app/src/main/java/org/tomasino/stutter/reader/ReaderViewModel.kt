@@ -23,11 +23,13 @@ import org.tomasino.stutter.library.FileLibraryRepository
 import org.tomasino.stutter.library.LibraryRepository
 import org.tomasino.stutter.library.ReadingPosition
 import org.tomasino.stutter.library.scaleCover
+import org.tomasino.stutter.library.scaleImage
 import org.tomasino.stutter.samples.ArticleFeeds
 import org.tomasino.stutter.samples.FeedRepository
 import org.tomasino.stutter.samples.FileFeedRepository
 import org.tomasino.stutter.samples.GutenbergBook
 import org.tomasino.stutter.samples.parseGutenbergBooks
+import org.tomasino.stutter.scheduler.AndroidFrameClock
 import org.tomasino.stutter.scheduler.SchedulerImpl
 import org.tomasino.stutter.settings.SettingsRepository
 import org.tomasino.stutter.settings.settingsDataStore
@@ -55,6 +57,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     private val fetcher = OkHttpFetcher()
 
+    private val frameClock = AndroidFrameClock(application)
+
     val controller = ReaderController(
         scope = viewModelScope,
         writeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
@@ -67,7 +71,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feeds = feeds,
         languageResolver = BasicLanguageResolver(),
         deviceLanguageTag = { Locale.getDefault().toLanguageTag() },
-        epubParser = EpubParser(),
+        epubParser = EpubParser(
+            // Pictures are in memory together while a book is added.
+            limits = EpubLimits(
+                maxTotalImageBytes = minOf(MAX_IMAGE_BYTES, Runtime.getRuntime().maxMemory() / 4),
+            ),
+            scaleImage = ::scaleImage,
+        ),
         textFileParser = TextFileParser(),
         scaleCover = ::scaleCover,
         tempDir = File(application.cacheDir, "import"),
@@ -87,6 +97,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             settings.storedOptions.collect(controller::applyOptions)
         }
     }
+
+    override fun onCleared() = frameClock.close()
 
     fun open(request: OpenRequest) {
         if (isStarted) controller.open(request) else requestBeforeStart = request
@@ -136,7 +148,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         onReadError: () -> Unit,
     ) = ReadingSession(
         scope = viewModelScope,
-        scheduler = SchedulerImpl(viewModelScope),
+        scheduler = SchedulerImpl(viewModelScope, frameClock),
         tokenizer = IcuTokenizer(),
         hyphenator = PatternHyphenator(),
         tokenizeDispatcher = Dispatchers.Default.limitedParallelism(1),
@@ -146,5 +158,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     private companion object {
         const val LIBRARY_DIR = "library"
+        const val MAX_IMAGE_BYTES = 64_000_000L
     }
 }

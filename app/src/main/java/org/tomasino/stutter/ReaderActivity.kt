@@ -1,6 +1,10 @@
 package org.tomasino.stutter
 
+import android.app.Activity
+import android.os.Build
 import android.os.Bundle
+import android.view.Display
+import android.view.WindowManager
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,11 +16,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,8 +43,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,11 +82,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.tomasino.stutter.reader.ReaderView
+import org.tomasino.stutter.settings.AppearanceOptions
 import org.tomasino.stutter.settings.PlaybackOptions
+import org.tomasino.stutter.settings.ReadingMode
+import org.tomasino.stutter.tokenizer.Token
+import org.tomasino.stutter.tokenizer.paragraphAt
 import org.tomasino.stutter.ui.theme.StutterAndroidTheme
 import kotlin.math.roundToInt
 import android.content.Intent
@@ -90,8 +107,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import org.tomasino.stutter.perf.PlaybackTrace
 import org.tomasino.stutter.reader.OpenRequest
 import org.tomasino.stutter.reader.ReaderViewModel
+import org.tomasino.stutter.reader.ReadingSession
+import org.tomasino.stutter.reader.SessionState
 import org.tomasino.stutter.reader.laterChaptersMs
 import org.tomasino.stutter.reader.remainingTimesMs
 import org.tomasino.stutter.reader.snippet
@@ -110,11 +133,17 @@ import org.tomasino.stutter.samples.ArticleSource
 import org.tomasino.stutter.ui.AddFeedDialog
 import org.tomasino.stutter.ui.AppButton
 import org.tomasino.stutter.ui.AppIconButton
+import org.tomasino.stutter.ui.BookStill
+import org.tomasino.stutter.ui.LargeStill
+import org.tomasino.stutter.ui.PausedParagraph
+import org.tomasino.stutter.ui.ReadingModeSwitch
+import org.tomasino.stutter.ui.readingGestures
 import org.tomasino.stutter.ui.StyledPage
 import org.tomasino.stutter.ui.face
 import org.tomasino.stutter.ui.theme.ButtonRole
 import org.tomasino.stutter.ui.theme.LocalAppStyle
 import org.tomasino.stutter.ui.theme.appStyle
+import org.tomasino.stutter.ui.theme.readingTextColor
 import org.tomasino.stutter.ui.theme.withStyle
 import org.tomasino.stutter.ui.ArticleSaving
 import org.tomasino.stutter.ui.BrowseScreen
@@ -141,6 +170,12 @@ class ReaderActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Otherwise the page would move down below the camera when the status bar hides.
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         screenshotThemeOverrideState.value = extractScreenshotThemeOverride(intent)
         // A recreated activity gets its old intent again, but the view model already handled it.
         if (savedInstanceState == null) openFromIntent(intent)
@@ -214,8 +249,10 @@ class ReaderActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReaderScreen(viewModel: ReaderViewModel) {
+    if (PlaybackTrace.ENABLED) SideEffect { PlaybackTrace.count(PlaybackTrace.Counter.ScreenComposed) }
     val repository = viewModel.settings
     val controller = viewModel.controller
     val session = controller.session
@@ -226,7 +263,8 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
     }
     val isSettingsLoaded by repository.isLoaded.collectAsState()
     val uiState by controller.state.collectAsState()
-    val reading by session.state.collectAsState()
+    // Changes at every word. Only the small composables below may read all of it.
+    val reading = session.state.collectAsState()
     val libraryItems by viewModel.library.items.collectAsState()
     val userFeeds by viewModel.feeds.feeds.collectAsState()
     val scope = rememberCoroutineScope()
@@ -240,9 +278,31 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
         }
     }
 
-    val document = reading.document
-    val tokens = reading.tokens
-    val currentIndex = reading.tokenIndex
+    val document by reading.select { it.document }
+    val tokens by reading.select { it.tokens }
+    val chapterIndex by reading.select { it.chapterIndex }
+    val isPlaybackActive by reading.select { it.isPlaying }
+    // Null again as soon as the reader continues, so that the place of the word is clear in time.
+    val stillIndex by reading.select { state ->
+        state.tokenIndex.takeIf { !state.isPlaying && state.tokens.getOrNull(it)?.still != null }
+    }
+    val shownStill = stillIndex?.let { tokens.getOrNull(it)?.still }
+    // The back button shrinks a picture into the reading area, which gives access to the controls.
+    var isStillShrunk by remember(document, stillIndex) { mutableStateOf(false) }
+    // Pictures must not cover the slider while a finger drags it past them.
+    var isSeeking by remember { mutableStateOf(false) }
+    val isStillLarge = shownStill != null && !isStillShrunk && !isSeeking
+    val isLearning = options.playback.mode == ReadingMode.Learning
+    val pausedIndex by reading.select { state -> state.tokenIndex.takeIf { !state.isPlaying && !state.isLoading } }
+    val pausedParagraph = remember(tokens, pausedIndex, isLearning) {
+        pausedIndex?.takeIf { isLearning }?.let { paragraphAt(tokens, it, session.languageTag) }
+    }
+    var speedNotice by remember { mutableStateOf<Int?>(null) }
+    var speedAtSwipeStart by remember { mutableIntStateOf(0) }
+    LaunchedEffect(speedNotice) {
+        delay(SPEED_NOTICE_MS)
+        speedNotice = null
+    }
     var openContentsTab by rememberSaveable { mutableStateOf<ContentsTab?>(null) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.openFile(it) }
@@ -252,8 +312,6 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
         filePicker.launch(ReaderActivity.FILE_TYPES + "application/octet-stream")
     }
 
-    val current = tokens.getOrNull(currentIndex)
-    val next = tokens.getOrNull(currentIndex + 1)
     val buttonContainerColor = Color(options.appearance.buttonBackgroundColor)
     val buttonContentColor = Color(options.appearance.buttonTextColor)
     val buttonColors = ButtonDefaults.buttonColors(
@@ -262,25 +320,10 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
         disabledContainerColor = buttonContainerColor.copy(alpha = 0.4f),
         disabledContentColor = buttonContentColor.copy(alpha = 0.4f),
     )
-    val progress = tokenIndexToFraction(currentIndex, tokens.size)
-    val paragraphBoundaryPositions = remember(tokens) {
-        if (tokens.isEmpty()) {
-            emptyList()
-        } else {
-            tokens.mapIndexedNotNull { index, token ->
-                if (token.isParagraphEnd && index < tokens.lastIndex) {
-                    (index + 1).toFloat() / tokens.size.toFloat()
-                } else {
-                    null
-                }
-            }
-        }
-    }
 
-    val isPlaybackActive = reading.isPlaying
     // Everything but the text fades while reading. Read while drawing, so that the fade itself does
     // not recompose the screen.
-    val isDimmed = isPlaybackActive && options.textHandling.dimUiDuringPlayback
+    val isDimmed = (isPlaybackActive || isStillLarge) && options.textHandling.dimUiDuringPlayback
     val chromeAlpha = animateFloatAsState(if (isDimmed) DIMMED_ALPHA else 1f, tween(FADE_MS), label = "chrome")
     val coverAlpha = animateFloatAsState(if (isDimmed) DIMMED_COVER_ALPHA else 1f, tween(FADE_MS), label = "cover")
     val chromeFade = Modifier.graphicsLayer { alpha = chromeAlpha.value }
@@ -295,13 +338,30 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
         }
     }
 
+    HideStatusBar(isHidden = isDimmed)
+    SteadyRefreshRate(isActive = isPlaybackActive)
+
+    val gestures = Modifier.readingGestures(
+        onTap = session::togglePlay,
+        onPreviousSentence = session::previousSentence,
+        onNextSentence = session::nextSentence,
+        onSpeedSteps = { steps, isStart ->
+            if (isStart) speedAtSwipeStart = options.playback.wpm
+            val wpm = (speedAtSwipeStart + steps * WPM_STEP)
+                .coerceIn(PlaybackOptions.MIN_WPM, PlaybackOptions.MAX_WPM)
+            speedNotice = wpm
+            scope.launch { repository.setPlaybackOptions(options.playback.copy(wpm = wpm)) }
+        },
+    )
+
     val pageDimming = animateFloatAsState(if (isDimmed) 1f else 0f, tween(FADE_MS), label = "page")
 
     StyledPage(classicColor = Color(options.appearance.backgroundColor), dimming = { pageDimming.value }) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(WindowInsets.systemBars.asPaddingValues())
+                // The word must not move when the status bar hides.
+                .padding(WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout).asPaddingValues())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -324,7 +384,7 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                         colors = buttonColors,
                         onBrowse = controller::showBrowse,
                     )
-                    document?.title?.let { DocumentHeading(title = it, progress = reading.progress) }
+                    document?.title?.let { ReadingHeading(title = it, reading = reading) }
                     KeepRow(
                         colors = buttonColors,
                         canBookmark = document?.itemId != null,
@@ -344,8 +404,10 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                     .weight(1f)
                     .fillMaxWidth()
                     // The area stays bright while reading, only its border fades.
-                    .then(if (style == null) Modifier else Modifier.face(style.readingArea) { chromeAlpha.value }),
+                    .then(if (style == null) Modifier else Modifier.face(style.readingArea) { chromeAlpha.value })
+                    .then(gestures),
             ) {
+                val readingTextColor = readingTextColor(style, options.appearance.backgroundColor)
                 val density = LocalDensity.current
                 val wordHeight = with(density) {
                     (options.appearance.baseTextSizeSp * options.appearance.centerScale).sp.toPx()
@@ -359,22 +421,33 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                     minCoverHeight = with(density) { MIN_COVER_HEIGHT.toPx() },
                     showCover = wantsCover,
                 )
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { context -> ReaderView(context) },
-                    update = { view ->
-                        view.setAppearance(options.appearance)
-                        view.setShowFlankers(options.textHandling.showFlankers)
-                        view.setLanguageTag(session.languageTag)
-                        view.setCenterY(layout.wordCenter)
-                        if (current != null) {
-                            view.setWord(current.text, next?.text)
-                        } else {
-                            view.setWord("", null)
-                        }
-                    },
+                Word(
+                    session = session,
+                    appearance = options.appearance,
+                    showFlankers = options.textHandling.showFlankers,
+                    tintSpeech = options.playback.mode == ReadingMode.Blaze,
+                    isVisible = pausedParagraph == null,
+                    centerY = layout.wordCenter,
                 )
-                if (wantsCover && layout.coverHeight > 0f && document != null) {
+                val coverDocument = document
+                if (shownStill != null && coverDocument != null && !isStillLarge) {
+                    BookStill(
+                        document = coverDocument,
+                        still = shownStill,
+                        isDark = style?.isDark ?: (readingTextColor == Color.White),
+                        color = readingTextColor,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (pausedParagraph != null) {
+                    PausedParagraph(
+                        paragraph = pausedParagraph,
+                        color = readingTextColor.copy(alpha = 0.9f),
+                        markColor = Color(options.appearance.centerColor),
+                        textSize = (options.appearance.baseTextSizeSp * PARAGRAPH_TEXT_SHARE).coerceAtLeast(16f).sp,
+                        focusY = layout.wordCenter - with(density) { PARAGRAPH_PADDING.toPx() },
+                        modifier = Modifier.fillMaxSize().padding(PARAGRAPH_PADDING),
+                    )
+                } else if (wantsCover && layout.coverHeight > 0f && coverDocument != null) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -383,8 +456,15 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        DocumentCover(document = document, modifier = Modifier.fillMaxHeight().then(coverFade))
+                        DocumentCover(document = coverDocument, modifier = Modifier.fillMaxHeight().then(coverFade))
                     }
+                }
+                speedNotice?.let {
+                    Text(
+                        text = "$it ${stringResource(R.string.label_wpm)}",
+                        color = readingTextColor.copy(alpha = 0.7f),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                    )
                 }
             }
             Box(
@@ -393,59 +473,13 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                     .then(chromeFade)
                     .height(20.dp),
             ) {
-                Slider(
-                    value = progress,
-                    onValueChange = { fraction ->
-                        if (tokens.isEmpty()) return@Slider
-                        val targetIndex = fractionToTokenIndex(fraction, tokens.size)
-                        if (targetIndex != currentIndex) {
-                            session.seekToToken(targetIndex)
-                        }
-                    },
-                    valueRange = 0f..1f,
-                    enabled = tokens.isNotEmpty(),
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = Color(options.appearance.centerColor),
-                        inactiveTrackColor = Color(options.appearance.remainderColor).copy(alpha = 0.25f),
-                        thumbColor = buttonContentColor,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxSize()
-                        .padding(horizontal = 10.dp)
-                        .clipToBounds(),
-                ) {
-                    val centerY = size.height / 2f
-                    val tickHeightPx = 4f
-                    paragraphBoundaryPositions.forEach { fraction ->
-                        val x = size.width * fraction.coerceIn(0f, 1f)
-                        drawLine(
-                            color = Color(options.appearance.remainderColor).copy(alpha = 0.75f),
-                            start = Offset(x, centerY - (tickHeightPx / 2f)),
-                            end = Offset(x, centerY + (tickHeightPx / 2f)),
-                            strokeWidth = 1.dp.toPx(),
-                        )
-                    }
-                }
+                PositionSlider(session, reading, options.appearance, onSeeking = { isSeeking = it })
+                ParagraphTicks(tokens, Color(options.appearance.remainderColor).copy(alpha = 0.75f))
             }
-            if (options.reading.showTimeLeft && document != null && tokens.isNotEmpty()) {
-                val remaining = remember(tokens, options.playback) { remainingTimesMs(tokens, options.playback) }
-                val laterMs = remember(reading.chapterTimings, reading.chapterIndex, options.playback) {
-                    laterChaptersMs(
-                        timings = reading.chapterTimings,
-                        chapterIndex = reading.chapterIndex,
-                        chapterCount = document.chapters.size,
-                        options = options.playback,
-                    )
-                }
-                val chapterMs = remaining[currentIndex.coerceIn(remaining.indices)]
-                TimeLeftRow(
-                    chapterMs = chapterMs,
-                    bookMs = laterMs?.let { chapterMs + it },
-                    hasChapters = document.chapters.size > 1,
+            if (options.reading.showTimeLeft) {
+                TimeLeft(
+                    reading = reading,
+                    playback = options.playback,
                     color = if (style == null) {
                         Color(contrastTextColor(options.appearance.backgroundColor))
                     } else {
@@ -454,10 +488,11 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                     modifier = chromeFade,
                 )
             }
-            if (document != null && document.chapters.size > 1) {
+            val chapters = document?.chapters.orEmpty()
+            if (chapters.size > 1) {
                 ChapterRow(
-                    chapters = document.chapters,
-                    chapterIndex = reading.chapterIndex,
+                    chapters = chapters,
+                    chapterIndex = chapterIndex,
                     colors = buttonColors,
                     onPrevious = session::previousChapter,
                     onNext = session::nextChapter,
@@ -545,6 +580,10 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
                         )
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
+                    ReadingModeSwitch(
+                        selected = options.playback.mode,
+                        onSelect = { mode -> scope.launch { repository.setReadingMode(mode) } },
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -627,14 +666,22 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
             Spacer(modifier = Modifier.height(8.dp))
         }
         if (options.reading.showProgressBar) {
-            DocumentProgressBar(
-                progress = reading.progress,
-                color = Color(options.appearance.centerColor),
-                trackColor = Color(options.appearance.remainderColor).copy(alpha = 0.25f),
+            BookProgressBar(
+                reading = reading,
+                appearance = options.appearance,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .then(chromeFade),
+            )
+        }
+        document?.let {
+            LargeStill(
+                document = it,
+                still = shownStill.takeIf { isStillLarge },
+                isDark = contrastTextColor(options.appearance.backgroundColor) == AndroidColor.WHITE,
+                onShrink = { isStillShrunk = true },
+                modifier = gestures,
             )
         }
         if (uiState.isBrowseOpen) {
@@ -648,13 +695,14 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
     }
 
     val contentsTab = openContentsTab
-    if (contentsTab != null && document != null) {
+    val openDocument = document
+    if (contentsTab != null && openDocument != null) {
         LaunchedEffect(Unit) { session.pause() }
         ContentsSheet(
-            chapters = document.chapters,
-            currentChapter = reading.chapterIndex,
+            chapters = openDocument.chapters,
+            currentChapter = chapterIndex,
             initialTab = contentsTab,
-            bookmarks = libraryItems.firstOrNull { it.id == document.itemId }?.bookmarks,
+            bookmarks = libraryItems.firstOrNull { it.id == openDocument.itemId }?.bookmarks,
             onJump = {
                 openContentsTab = null
                 session.jumpTo(it)
@@ -665,6 +713,188 @@ private fun ReaderScreen(viewModel: ReaderViewModel) {
     }
     if (uiState.isImporting) OpeningBookDialog()
     uiState.message?.let { MessageDialog(it, onDismiss = controller::dismissMessage) }
+}
+
+/** Apps cannot dim the clock and the battery, only hide them. Swiping from the edge shows them for a moment. */
+@Composable
+private fun HideStatusBar(isHidden: Boolean) {
+    val view = LocalView.current
+    val window = (LocalContext.current as? Activity)?.window ?: return
+    DisposableEffect(window, view, isHidden) {
+        val controller = WindowCompat.getInsetsController(window, view)
+        if (isHidden) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        onDispose { if (isHidden) controller.show(WindowInsetsCompat.Type.statusBars()) }
+    }
+}
+
+/**
+ * One word at a time changes so little that Android lowers the refresh rate now and then, which makes
+ * the rhythm uneven. This asks for the highest rate while words are shown. Android still decides, so
+ * the user's own display settings and battery saver come first.
+ */
+@Composable
+private fun SteadyRefreshRate(isActive: Boolean) {
+    val view = LocalView.current
+    val window = (LocalContext.current as? Activity)?.window ?: return
+    DisposableEffect(window, view, isActive) {
+        val rate = if (isActive) view.display?.let(::highestRefreshRate) else null
+        if (rate != null) window.attributes = window.attributes.apply { preferredRefreshRate = rate }
+        onDispose {
+            if (rate != null) window.attributes = window.attributes.apply { preferredRefreshRate = 0f }
+        }
+    }
+}
+
+/** Without changing the resolution, which would make the screen flicker. */
+private fun highestRefreshRate(display: Display): Float {
+    val current = display.mode
+    return display.supportedModes
+        .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+        .maxOfOrNull { it.refreshRate } ?: current.refreshRate
+}
+
+/** Reads one part of the state, so that the caller is not composed again when only others change. */
+@Composable
+private fun <T> State<SessionState>.select(part: (SessionState) -> T): State<T> =
+    remember(this) { derivedStateOf { part(value) } }
+
+/**
+ * The current word. It goes from the session to the view without composition, so that a word shown
+ * in a frame callback is drawn in that same frame.
+ */
+@Composable
+private fun Word(
+    session: ReadingSession,
+    appearance: AppearanceOptions,
+    showFlankers: Boolean,
+    tintSpeech: Boolean,
+    isVisible: Boolean,
+    centerY: Float,
+) {
+    if (PlaybackTrace.ENABLED) SideEffect { PlaybackTrace.count(PlaybackTrace.Counter.WordComposed) }
+    var view by remember { mutableStateOf<ReaderView?>(null) }
+    AndroidView(
+        // In a layer of its own, because everything in a layer is recorded again when a part changes.
+        modifier = Modifier.fillMaxSize().graphicsLayer(),
+        factory = { context -> ReaderView(context).also { view = it } },
+        update = {
+            it.setAppearance(appearance)
+            it.setShowFlankers(showFlankers)
+            it.setCenterY(centerY)
+            it.isWordVisible = isVisible
+        },
+    )
+    val shownView = view ?: return
+    LaunchedEffect(session, shownView, tintSpeech) {
+        shownView.onWordDrawn = session::onDrawn
+        withContext(Dispatchers.Main.immediate) {
+            session.state.collect { shownView.show(it, session.languageTag, tintSpeech) }
+        }
+    }
+}
+
+private fun ReaderView.show(reading: SessionState, languageTag: String?, tintSpeech: Boolean) {
+    setLanguageTag(languageTag)
+    setWord(
+        current = reading.tokens.getOrNull(reading.tokenIndex)?.text.orEmpty(),
+        next = reading.tokens.getOrNull(reading.tokenIndex + 1)?.text,
+        tokenIndex = reading.tokenIndex,
+        presentation = reading.presentation,
+        isSpeech = tintSpeech && reading.tokens.getOrNull(reading.tokenIndex)?.cues?.isSpeech == true,
+    )
+}
+
+@Composable
+private fun ReadingHeading(title: String, reading: State<SessionState>) =
+    DocumentHeading(title = title, progress = reading.value.progress)
+
+@Composable
+private fun BookProgressBar(reading: State<SessionState>, appearance: AppearanceOptions, modifier: Modifier) =
+    DocumentProgressBar(
+        progress = reading.value.progress,
+        color = Color(appearance.centerColor),
+        trackColor = Color(appearance.remainderColor).copy(alpha = 0.25f),
+        modifier = modifier,
+    )
+
+@Composable
+private fun PositionSlider(
+    session: ReadingSession,
+    reading: State<SessionState>,
+    appearance: AppearanceOptions,
+    onSeeking: (Boolean) -> Unit,
+) {
+    val state = reading.value
+    Slider(
+        value = tokenIndexToFraction(state.tokenIndex, state.tokens.size),
+        onValueChange = { fraction ->
+            val current = session.state.value
+            if (current.tokens.isEmpty()) return@Slider
+            onSeeking(true)
+            val targetIndex = fractionToTokenIndex(fraction, current.tokens.size)
+            if (targetIndex != current.tokenIndex) session.seekToToken(targetIndex)
+        },
+        onValueChangeFinished = { onSeeking(false) },
+        valueRange = 0f..1f,
+        enabled = state.tokens.isNotEmpty(),
+        colors = SliderDefaults.colors(
+            activeTrackColor = Color(appearance.centerColor),
+            inactiveTrackColor = Color(appearance.remainderColor).copy(alpha = 0.25f),
+            thumbColor = Color(appearance.buttonTextColor),
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Marks where paragraphs end on the slider. In its own layer, so that a moving slider does not redraw it. */
+@Composable
+private fun ParagraphTicks(tokens: List<Token>, color: Color) {
+    val positions = remember(tokens) {
+        tokens.mapIndexedNotNull { index, token ->
+            if (token.isParagraphEnd && index < tokens.lastIndex) (index + 1).toFloat() / tokens.size else null
+        }
+    }
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 10.dp)
+            .graphicsLayer()
+            .clipToBounds(),
+    ) {
+        val centerY = size.height / 2f
+        val tickHeightPx = 4f
+        positions.forEach { fraction ->
+            val x = size.width * fraction.coerceIn(0f, 1f)
+            drawLine(
+                color = color,
+                start = Offset(x, centerY - (tickHeightPx / 2f)),
+                end = Offset(x, centerY + (tickHeightPx / 2f)),
+                strokeWidth = 1.dp.toPx(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeLeft(reading: State<SessionState>, playback: PlaybackOptions, color: Color, modifier: Modifier) {
+    val state = reading.value
+    val chapterCount = state.document?.chapters?.size ?: return
+    if (state.tokens.isEmpty()) return
+    val remaining = remember(state.tokens, playback) { remainingTimesMs(state.tokens, playback) }
+    val laterMs = remember(state.chapterTimings, state.chapterIndex, chapterCount, playback) {
+        laterChaptersMs(state.chapterTimings, state.chapterIndex, chapterCount, playback)
+    }
+    val chapterMs = remaining[state.tokenIndex.coerceIn(remaining.indices)]
+    TimeLeftRow(
+        chapterMs = chapterMs,
+        bookMs = laterMs?.let { chapterMs + it },
+        hasChapters = chapterCount > 1,
+        color = color,
+        modifier = modifier,
+    )
 }
 
 private fun contrastTextColor(backgroundColor: Int): Int {
@@ -698,6 +928,11 @@ private fun fractionToTokenIndex(fraction: Float, totalTokens: Int): Int {
 
 private const val WPM_STEP = 25
 private const val FADE_MS = 400
+
+/** The size of the paragraph shown on pause, compared to that of a single word. */
+private const val PARAGRAPH_TEXT_SHARE = 0.5f
+private val PARAGRAPH_PADDING = 16.dp
+private const val SPEED_NOTICE_MS = 1_000L
 private const val DIMMED_ALPHA = 0.22f
 /** Covers are often bright and sit right above the word. */
 private const val DIMMED_COVER_ALPHA = 0.12f

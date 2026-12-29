@@ -51,6 +51,38 @@ class AppStylesTest {
     }
 
     @Test
+    fun plainTextIsReadableInEveryReadingArea() {
+        for (style in APP_STYLES) {
+            val appearance = AppearanceOptions.DEFAULT.withStyle(style)
+            style.check("paragraph", style.readingArea, readingTextColor(style, appearance.backgroundColor))
+        }
+        assertEquals(Color.Black, readingTextColor(null, 0xFFFFFFFF.toInt()))
+        assertEquals(Color.White, readingTextColor(null, 0xFF121212.toInt()))
+    }
+
+    @Test
+    fun emberIsWarmAndDark() {
+        val ember = appStyle("ember")!!
+        val faces = listOf(ember.titleBar, ember.readingArea) + ButtonRole.entries.map(ember.button)
+        val shown = faces.flatMap { listOf(it.top, it.bottom, it.content) } +
+            listOf(ember.centerLetter, ember.flanker, ember.pictureLight!!) +
+            ember.colors.run {
+                listOf(
+                    primary, primaryContainer, onPrimaryContainer, secondary, secondaryContainer,
+                    onSecondaryContainer, tertiary, tertiaryContainer, onTertiaryContainer, onBackground,
+                    surface, onSurface, surfaceVariant, onSurfaceVariant, outline, outlineVariant, error,
+                    errorContainer, onErrorContainer, inverseSurface, inverseOnSurface, inversePrimary,
+                )
+            }
+        for (color in shown) {
+            assertTrue("$color is blue", color.blue <= 0.26f && color.blue <= color.red)
+            assertTrue("$color is bright", color.luminance() < 0.4f)
+        }
+        assertEquals(Color.Black, ember.pageTop)
+        assertEquals(Color.Black, ember.readingArea.top)
+    }
+
+    @Test
     fun idsAreUniqueAndUnknownOnesGiveTheDefault() {
         assertEquals(APP_STYLES.size, APP_STYLES.map { it.id }.toSet().size)
         assertEquals(DEFAULT_STYLE, APP_STYLES.first().id)

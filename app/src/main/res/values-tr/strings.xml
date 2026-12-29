@@ -177,4 +177,15 @@
     <string name="action_discard">Sil</string>
     <string name="label_style">Stil</string>
     <string name="style_classic">Klasik</string>
+    <string name="label_word_timing">Kelime zamanlaması</string>
+    <string name="timing_classic">Klasik</string>
+    <string name="timing_blaze">Blaze</string>
+    <string name="timing_blaze_note">Hafif romanları hızla okumak için. Hız duraklamaları da içerir ve tırnak içindeki konuşmalar renklendirilir.</string>
+    <string name="action_previous_sentence">Önceki cümle</string>
+    <string name="action_next_sentence">Sonraki cümle</string>
+    <string name="label_picture">Resim</string>
+    <string name="picture_continue">Devam etmek için dokunun</string>
+    <string name="picture_failed">Bu resim gösterilemiyor.</string>
+    <string name="timing_learning">Öğrenme</string>
+    <string name="timing_learning_note">Hatırlamak istedikleriniz için. Her cümleden sonra dinlenir, duraklatınca paragrafı gösterir ve her bölümden sonra durur.</string>
 </resources>

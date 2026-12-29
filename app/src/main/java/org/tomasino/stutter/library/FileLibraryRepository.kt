@@ -11,12 +11,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import org.tomasino.stutter.tokenizer.withoutStills
 import java.io.File
 import java.io.IOException
 
 /**
  * Stores each item in its own directory under [rootDir]:
- * `book.json` and `chapters/` never change after import, `state.json` holds reading progress.
+ * `book.json`, `chapters/` and `images/` hold the content, `state.json` holds reading progress.
+ * Content changes after import only when [add] brings the pictures, code or tables an older version left out.
  */
 class FileLibraryRepository(
     private val rootDir: File,
@@ -37,6 +39,7 @@ class FileLibraryRepository(
     override suspend fun add(content: DocumentContent): LibraryItem = locked {
         val target = directoryFor(content.id)
         readItem(target)?.let { existing ->
+            addMissingStills(target, content)
             replace(existing)
             return@locked existing
         }
@@ -49,6 +52,7 @@ class FileLibraryRepository(
             content.chapters.forEachIndexed { index, chapter ->
                 File(chaptersDir, "$index.txt").writeText(chapter.text)
             }
+            if (content.images.isNotEmpty()) writeImages(File(temp, IMAGES_DIR), content.images)
             content.cover?.let { File(temp, COVER_FILE).writeBytes(it) }
             File(temp, BOOK_FILE).writeText(content.toJson().toString())
             // Only an unreadable leftover can still be here.
@@ -64,6 +68,46 @@ class FileLibraryRepository(
 
     override suspend fun readChapter(id: String, chapterIndex: Int): String = withContext(dispatcher) {
         File(directoryFor(id), "$CHAPTERS_DIR/$chapterIndex.txt").readText()
+    }
+
+    override suspend fun readImage(id: String, image: Int): ByteArray? = withContext(dispatcher) {
+        try {
+            File(directoryFor(id), "$IMAGES_DIR/$image").readBytes()
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    /**
+     * The images directory gets its name last, so that an interrupted attempt is repeated the next
+     * time. Until then the reader can handle chapters that refer to missing pictures.
+     */
+    private fun addMissingStills(directory: File, content: DocumentContent) {
+        val images = File(directory, IMAGES_DIR)
+        val chapters = content.chapters.mapIndexed { index, chapter ->
+            File(directory, "$CHAPTERS_DIR/$index.txt") to chapter.text
+        }
+        val temp = File(directory, "$IMAGES_DIR.tmp")
+        try {
+            if (content.images.isEmpty() && images.exists()) return
+            val isComplete = content.images.isEmpty() || images.exists()
+            if (isComplete && chapters.all { (file, text) -> file.readText() == text }) return
+            // Positions are only valid for the same words.
+            if (chapters.any { (file, text) -> withoutStills(file.readText()) != withoutStills(text) }) return
+            temp.deleteRecursively()
+            if (content.images.isNotEmpty()) writeImages(temp, content.images)
+            chapters.forEach { (file, text) -> writeAtomically(file, text) }
+            images.deleteRecursively()
+            if (content.images.isNotEmpty() && !temp.renameTo(images)) throw IOException("Cannot store pictures")
+        } catch (_: IOException) {
+            // The book is still there, only without its pictures.
+            temp.deleteRecursively()
+        }
+    }
+
+    private fun writeImages(directory: File, images: List<ByteArray>) {
+        if (!directory.mkdirs()) throw IOException("Cannot create ${directory.name}")
+        images.forEachIndexed { index, bytes -> File(directory, "$index").writeBytes(bytes) }
     }
 
     override suspend fun markOpened(id: String) = update(id) { it.copy(lastOpenedAt = nowMs()) }
@@ -228,5 +272,6 @@ class FileLibraryRepository(
         const val STATE_FILE = "state.json"
         const val COVER_FILE = "cover.jpg"
         const val CHAPTERS_DIR = "chapters"
+        const val IMAGES_DIR = "images"
     }
 }

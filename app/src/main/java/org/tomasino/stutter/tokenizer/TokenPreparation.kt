@@ -81,7 +81,7 @@ private fun splitTokenByHyphenation(
     val lastIndex = cleaned.lastIndex
     return cleaned.mapIndexed { index, segment ->
         val tokenText = if (index < lastIndex) appendHyphen(segment) else segment
-        classifier.classify(tokenText, languageTag)
+        classifier.classify(tokenText, languageTag).copy(hasAddedHyphen = tokenText.length > segment.length)
     }
 }
 

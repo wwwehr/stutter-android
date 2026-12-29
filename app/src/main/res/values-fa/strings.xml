@@ -177,4 +177,15 @@
     <string name="action_discard">دور انداختن</string>
     <string name="label_style">سبک</string>
     <string name="style_classic">کلاسیک</string>
+    <string name="label_word_timing">زمان‌بندی واژه‌ها</string>
+    <string name="timing_classic">کلاسیک</string>
+    <string name="timing_blaze">سریع</string>
+    <string name="timing_blaze_note">برای خواندن سریع داستان‌های سبک. سرعت شامل مکث‌هاست و گفت‌وگوها کمی رنگی می‌شوند.</string>
+    <string name="action_previous_sentence">جملهٔ قبلی</string>
+    <string name="action_next_sentence">جملهٔ بعدی</string>
+    <string name="label_picture">تصویر</string>
+    <string name="picture_continue">برای ادامه ضربه بزنید</string>
+    <string name="picture_failed">این تصویر قابل نمایش نیست.</string>
+    <string name="timing_learning">یادگیری</string>
+    <string name="timing_learning_note">برای آنچه می‌خواهید به خاطر بسپارید. پس از هر جمله مکث می‌کند، هنگام توقف بند را نشان می‌دهد و پس از هر فصل می‌ایستد.</string>
 </resources>

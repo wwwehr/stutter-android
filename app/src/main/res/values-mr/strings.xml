@@ -177,4 +177,15 @@
     <string name="action_discard">टाकून द्या</string>
     <string name="label_style">शैली</string>
     <string name="style_classic">क्लासिक</string>
+    <string name="label_word_timing">शब्दांची वेळ</string>
+    <string name="timing_classic">क्लासिक</string>
+    <string name="timing_blaze">वेगवान</string>
+    <string name="timing_blaze_note">हलक्या कथा वेगाने वाचण्यासाठी. वेगात विराम धरलेले आहेत आणि अवतरणातील संवाद हलक्या रंगात दिसतात.</string>
+    <string name="action_previous_sentence">मागील वाक्य</string>
+    <string name="action_next_sentence">पुढील वाक्य</string>
+    <string name="label_picture">चित्र</string>
+    <string name="picture_continue">पुढे जाण्यासाठी टॅप करा</string>
+    <string name="picture_failed">हे चित्र दाखवता येत नाही.</string>
+    <string name="timing_learning">शिकणे</string>
+    <string name="timing_learning_note">जे लक्षात ठेवायचे आहे त्यासाठी. प्रत्येक वाक्यानंतर थांबते, विराम दिल्यावर परिच्छेद दाखवते आणि प्रत्येक अध्यायानंतर थांबते.</string>
 </resources>
